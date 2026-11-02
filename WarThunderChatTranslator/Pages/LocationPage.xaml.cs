@@ -30,10 +30,13 @@ namespace WarThunderChatTranslator.Pages
             DurationSlider.ValueChanged += (s, e) => OnDurationChanged();
             FadeSlider.ValueChanged += (s, e) => OnFadeChanged();
             OpacitySlider.ValueChanged += (s, e) => OnOpacityChanged();
+            PollSlider.ValueChanged += (s, e) => OnPollChanged();
             ShowOriginalToggle.Toggled += (s, e) => OnShowOriginalToggled();
             ShowChannelToggle.Toggled += (s, e) => OnShowChannelToggled();
             PinnedToggle.Toggled += (s, e) => OnPinnedToggled();
             HideWhenInactiveToggle.Toggled += (s, e) => OnHideWhenInactiveToggled();
+            PerVehicleLayoutToggle.Toggled += (s, e) => OnPerVehicleLayoutToggled();
+            HideOnSpawnToggle.Toggled += (s, e) => OnHideOnSpawnToggled();
             ClearModeCombo.SelectionChanged += (s, e) => OnClearModeChanged();
         }
 
@@ -42,10 +45,16 @@ namespace WarThunderChatTranslator.Pages
             DurationSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_DisplayDuration"), 3);
             FadeSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_FadeSpeed"), 0.5);
             OpacitySlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 20);
+            PollSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_PollInterval"), 2);
             ShowOriginalToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowOriginal"));
             ShowChannelToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowChannelTag"));
             PinnedToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_Pinned"));
             HideWhenInactiveToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_HideWhenGameInactive"));
+            // 缺键时按"开"显示：与 FloatWindowController 的默认值保持一致
+            var perVehicle = ApplicationConfig.GetSettings("FloatWindow_PerVehicleLayout");
+            PerVehicleLayoutToggle.IsOn = perVehicle == null || ParseBool(perVehicle);
+            var hideOnSpawn = ApplicationConfig.GetSettings("FloatWindow_HideOnSpawnScreen");
+            HideOnSpawnToggle.IsOn = hideOnSpawn == null || ParseBool(hideOnSpawn);
             ClearModeCombo.SelectedIndex = ApplicationConfig.GetSettings("FloatWindow_ClearMode") == "next" ? 1 : 0;
             SyncNumberInputs();
             _initialized = true;
@@ -65,6 +74,7 @@ namespace WarThunderChatTranslator.Pages
                 DurationInput.Value = (int)DurationSlider.Value;
                 FadeInput.Value = Math.Round(FadeSlider.Value, 1);
                 OpacityInput.Value = (int)OpacitySlider.Value;
+                PollInput.Value = Math.Round(PollSlider.Value, 1);
             }
             finally
             {
@@ -100,6 +110,11 @@ namespace WarThunderChatTranslator.Pages
             ApplyNumberInput(OpacitySlider, args.NewValue);
         }
 
+        private void PollInput_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            ApplyNumberInput(PollSlider, args.NewValue);
+        }
+
         private void OnDurationChanged()
         {
             SyncNumberInputs();
@@ -129,6 +144,17 @@ namespace WarThunderChatTranslator.Pages
             {
                 ApplicationConfig.SaveSettings("FloatWindow_Opacity",
                     ((int)OpacitySlider.Value).ToString(CultureInfo.InvariantCulture));
+                FloatWindowController.Instance?.ApplySettings();
+            }
+        }
+
+        private void OnPollChanged()
+        {
+            SyncNumberInputs();
+            if (_initialized)
+            {
+                ApplicationConfig.SaveSettings("FloatWindow_PollInterval",
+                    PollSlider.Value.ToString("0.0", CultureInfo.InvariantCulture));
                 FloatWindowController.Instance?.ApplySettings();
             }
         }
@@ -173,6 +199,26 @@ namespace WarThunderChatTranslator.Pages
             }
         }
 
+        private void OnPerVehicleLayoutToggled()
+        {
+            if (_initialized)
+            {
+                ApplicationConfig.SaveSettings("FloatWindow_PerVehicleLayout",
+                    PerVehicleLayoutToggle.IsOn ? "true" : "false");
+                FloatWindowController.Instance?.ApplySettings();
+            }
+        }
+
+        private void OnHideOnSpawnToggled()
+        {
+            if (_initialized)
+            {
+                ApplicationConfig.SaveSettings("FloatWindow_HideOnSpawnScreen",
+                    HideOnSpawnToggle.IsOn ? "true" : "false");
+                FloatWindowController.Instance?.ApplySettings();
+            }
+        }
+
         private void OnClearModeChanged()
         {
             if (_initialized && ClearModeCombo.SelectedItem is ComboBoxItem item)
@@ -192,6 +238,9 @@ namespace WarThunderChatTranslator.Pages
 
         private void OpacityResetButton_Click(object sender, RoutedEventArgs e) =>
             ResetTo(OpacitySlider, 20, OnOpacityChanged);
+
+        private void PollResetButton_Click(object sender, RoutedEventArgs e) =>
+            ResetTo(PollSlider, 2, OnPollChanged);
 
         /// <summary>滑块已经停在默认值时 ValueChanged 不会触发，这里补一次写入。</summary>
         private static void ResetTo(Slider slider, double defaultValue, Action apply)

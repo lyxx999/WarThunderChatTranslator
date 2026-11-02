@@ -43,6 +43,10 @@ namespace WarThunderChatTranslator.FloatWindow
         private bool _fadeRunning;
         // 外部强制隐藏（游戏不在前台）：隐藏并阻止淡入，解除后恢复正常显隐逻辑
         private bool _forcedHidden;
+        // 选车/重生界面隐藏：阻止自动弹出和固定显示，但不阻止按住 Alt 的临时查看
+        private bool _spawnHidden;
+        // 按住 Alt 期间的临时显示：不等新消息、不淡出，松开后回到正常节奏
+        private bool _holdVisible;
 
         // 文字描边
         private bool _outline;
@@ -206,7 +210,7 @@ namespace WarThunderChatTranslator.FloatWindow
             Opacity = 1.0;
             RootBorder.Background = MakeBackgroundBrush();
 
-            if (_pinned)
+            if (_pinned || _holdVisible)
             {
                 _displayTimer.Stop();
             }
@@ -336,20 +340,28 @@ namespace WarThunderChatTranslator.FloatWindow
                 Dispatcher.BeginInvoke(new Action(ScrollToBottom), DispatcherPriority.Background);
             }
 
-            if (_forcedHidden)
+            if (_forcedHidden || (_spawnHidden && !_holdVisible))
             {
-                // 游戏不在前台：只刷新内容，不弹出（解除后由调用方决定是否立刻恢复显示）
+                // 游戏不在前台 / 还在选车界面：只刷新内容，不弹出（解除后由调用方决定是否立刻恢复显示）
                 _anchorKey = key;
                 return;
             }
 
-            if (_pinned)
+            if (_pinned || _holdVisible)
             {
                 _anchorKey = key;
                 _displayTimer.Stop();
                 if (!IsVisible)
                 {
-                    FadeIn();
+                    // 按住 Alt 是要立刻看到内容，不做淡入
+                    if (_holdVisible)
+                    {
+                        ShowNow();
+                    }
+                    else
+                    {
+                        FadeIn();
+                    }
                 }
                 else if (_fadeRunning)
                 {
@@ -409,6 +421,89 @@ namespace WarThunderChatTranslator.FloatWindow
             {
                 _displayTimer.Stop();
                 HideNow();
+            }
+        }
+
+        /// <summary>
+        /// 选车/重生界面隐藏（"选车界面隐藏浮窗"开关）：立即收起并阻止自动弹出与固定显示。
+        /// 按住 Alt 的查看不受影响（玩家主动要看就看得到），松手后立刻收回。
+        /// 解除时不主动弹出，等调用方用 UpdateMessages 决定是否恢复。
+        /// </summary>
+        public void SetSpawnHidden(bool hidden)
+        {
+            if (_spawnHidden == hidden)
+            {
+                return;
+            }
+
+            _spawnHidden = hidden;
+            if (hidden && !_holdVisible)
+            {
+                _displayTimer.Stop();
+                HideInstantly();
+            }
+        }
+
+        /// <summary>
+        /// 按住 Alt 的临时显示：按住期间强制可见（不等新消息、不淡出），
+        /// 松开后回到正常节奏——显示时长还没走完就接着走完（到时正常淡出），
+        /// 已经走完说明松开时本该是隐藏状态，就直接消失、不再补一段淡出动画。
+        /// 内容本身由调用方用 UpdateMessages 刷新（那时本标志已生效）。
+        /// </summary>
+        public void SetHoldVisible(bool on)
+        {
+            if (_holdVisible == on)
+            {
+                return;
+            }
+
+            _holdVisible = on;
+            if (on)
+            {
+                if (_forcedHidden)
+                {
+                    return; // 游戏已不在前台，ApplyFocusGate 说了算
+                }
+                _displayTimer.Stop();
+                if (!IsVisible)
+                {
+                    ShowNow();
+                }
+                else if (_fadeRunning)
+                {
+                    CancelFadeOut();
+                }
+            }
+            else if (_spawnHidden)
+            {
+                // 选车界面里靠按住 Alt 才看到的，松手就立刻收回
+                HideInstantly();
+            }
+            else if (_pinned)
+            {
+                // 固定显示：本来就该一直可见，松开不做任何事
+            }
+            else if (NowMs() >= _fadeDeadlineMs)
+            {
+                // 显示时长在按住之前就走完了（也就是本来就该藏着）：立刻消失，别补一段淡出
+                HideInstantly();
+            }
+            else
+            {
+                ScheduleFadeOut();
+            }
+        }
+
+        /// <summary>立刻以全不透明显示（不做淡入）。</summary>
+        private void ShowNow()
+        {
+            CancelAnimation();
+            _hideSafetyTimer.Stop();
+            _fadeRunning = false;
+            Opacity = 1.0;
+            if (!IsVisible)
+            {
+                Show(); // ShowActivated=False：不抢占游戏焦点
             }
         }
 
@@ -480,7 +575,7 @@ namespace WarThunderChatTranslator.FloatWindow
             _userScrolledUp = false;
             MessageList.ItemsSource = null;
             _anchorKey = long.MinValue; // 清空之后，下一批消息一律按"新消息"起算
-            if (_pinned || !IsVisible)
+            if (_pinned || _holdVisible || !IsVisible)
             {
                 _displayTimer.Stop();
             }
@@ -599,19 +694,26 @@ namespace WarThunderChatTranslator.FloatWindow
 
         private static long ToMs(double seconds) => (long)Math.Round(Math.Max(0, seconds) * 1000);
 
-        /// <summary>立即隐藏并停止一切计时/动画（浮窗被关闭时调用）。</summary>
-        public void HideNow()
+        /// <summary>立刻消失（不走淡出动画）：不动消息锚点，同一批消息不会被当成新消息重弹。</summary>
+        private void HideInstantly()
         {
             _displayTimer.Stop();
             _hideSafetyTimer.Stop();
             _fadeRunning = false;
-            _anchorKey = long.MinValue;
             CancelAnimation();
             Opacity = 1.0;
             if (IsVisible)
             {
                 Hide();
             }
+        }
+
+        /// <summary>立即隐藏并停止一切计时/动画（浮窗被关闭时调用）。</summary>
+        public void HideNow()
+        {
+            _holdVisible = false;
+            _anchorKey = long.MinValue;
+            HideInstantly();
         }
 
         // ---------- 鼠标穿透 ----------

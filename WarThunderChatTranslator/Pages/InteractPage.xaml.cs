@@ -8,7 +8,7 @@ using WarThunderChatTranslator.FloatWindow;
 namespace WarThunderChatTranslator.Pages
 {
     /// <summary>
-    /// 互动和操作页：游戏内交互设置（长按回车切换浮窗固定显示、长按判定时长）。
+    /// 互动和操作页：游戏内交互设置（长按回车切换浮窗固定显示、长按判定时长、按住 Alt 临时显示浮窗）。
     /// </summary>
     public sealed partial class InteractPage : Page
     {
@@ -23,12 +23,16 @@ namespace WarThunderChatTranslator.Pages
         {
             this.InitializeComponent();
             EnterTogglePinToggle.Toggled += (s, e) => OnEnterTogglePinToggled();
+            AltHoldShowToggle.Toggled += (s, e) => OnShowOnAltHoldToggled();
             HoldSlider.ValueChanged += (s, e) => OnHoldChanged();
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
             EnterTogglePinToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_TogglePinByEnter"));
+            // 缺键时按"开"显示：与 FloatWindowController 的默认值保持一致
+            var altHold = ApplicationConfig.GetSettings("FloatWindow_ShowOnAltHold");
+            AltHoldShowToggle.IsOn = altHold == null || ParseBool(altHold);
             HoldSlider.Value = ParseHoldMs(ApplicationConfig.GetSettings("FloatWindow_EnterHoldMs")) / 1000.0;
             SyncHoldInput();
             _initialized = true;
@@ -42,6 +46,17 @@ namespace WarThunderChatTranslator.Pages
             }
             ApplicationConfig.SaveSettings("FloatWindow_TogglePinByEnter",
                 EnterTogglePinToggle.IsOn ? "true" : "false");
+            FloatWindowController.Instance?.ApplySettings();
+        }
+
+        private void OnShowOnAltHoldToggled()
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+            ApplicationConfig.SaveSettings("FloatWindow_ShowOnAltHold",
+                AltHoldShowToggle.IsOn ? "true" : "false");
             FloatWindowController.Instance?.ApplySettings();
         }
 

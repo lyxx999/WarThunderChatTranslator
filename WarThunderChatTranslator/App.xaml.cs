@@ -139,6 +139,10 @@ namespace WarThunderChatTranslator
                 { "FloatWindow_ClearMode", "exit" },
                 { "FloatWindow_TogglePinByEnter", "true" },
                 { "FloatWindow_EnterHoldMs", "500" },
+                { "FloatWindow_ShowOnAltHold", "true" },
+                { "FloatWindow_PerVehicleLayout", "true" },
+                { "FloatWindow_HideOnSpawnScreen", "true" },
+                { "FloatWindow_PollInterval", "2" },
             };
 
             foreach (var setting in defaultSettings)

@@ -197,12 +197,74 @@
                     </labs:SettingsCard>
                     <labs:SettingsCard
                         MaxWidth="2000"
+                        Header="选车界面隐藏浮窗"
+                        Description="还没出生时（选车、阵亡等待重生、观战队友）不弹出浮窗，出生后立即恢复；期间按住 Alt 仍可临时查看，松手即收回">
+                        <ToggleSwitch
+                            x:Name="HideOnSpawnToggle"
+                            OffContent="关"
+                            OnContent="开" />
+                    </labs:SettingsCard>
+                    <labs:SettingsCard
+                        MaxWidth="2000"
+                        Header="按载具类型分别记忆位置与大小"
+                        Description="空中、地面、海上三种载具各存一份浮窗位置和大小，对局中换载具时自动切换；在对应载具的对局里拖动或拉伸浮窗即写入该类型那一套">
+                        <ToggleSwitch
+                            x:Name="PerVehicleLayoutToggle"
+                            OffContent="关"
+                            OnContent="开" />
+                    </labs:SettingsCard>
+                    <labs:SettingsCard
+                        MaxWidth="2000"
                         Header="浮窗清空时机"
                         Description="浮窗消息何时清空：退出对局立即清空，或等下一局开始时（地图加载完成）清空">
                         <ComboBox x:Name="ClearModeCombo" Width="260">
                             <ComboBoxItem Content="退出对局时立即清空" Tag="exit" />
                             <ComboBoxItem Content="下一局开始时清空" Tag="next" />
                         </ComboBox>
+                    </labs:SettingsCard>
+                    <labs:SettingsCard
+                        MaxWidth="2000"
+                        Header="消息轮询间隔"
+                        Description="浮窗每隔多久向游戏询问一次新消息（秒）。间隔越短消息出现得越快，但每秒请求次数越多、性能占用越高；调大可降低占用">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Slider
+                                x:Name="PollSlider"
+                                Width="180"
+                                Minimum="0.1"
+                                Maximum="10"
+                                StepFrequency="0.1"
+                                SmallChange="0.1"
+                                LargeChange="1"
+                                Value="2" />
+                            <NumberBox
+                                x:Name="PollInput"
+                                Grid.Column="1"
+                                Width="88"
+                                Minimum="0.1"
+                                Maximum="10"
+                                SmallChange="0.1"
+                                LargeChange="1"
+                                SpinButtonPlacementMode="Hidden"
+                                ValueChanged="PollInput_ValueChanged" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Text="秒" />
+                            <Button
+                                Grid.Column="3"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                Click="PollResetButton_Click"
+                                Content="恢复默认"
+                                ToolTipService.ToolTip="恢复为 2 秒" />
+                        </Grid>
                     </labs:SettingsCard>
                 </StackPanel>
             </Grid>

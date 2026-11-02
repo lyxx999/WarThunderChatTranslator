@@ -82,6 +82,15 @@
                                 ToolTipService.ToolTip="恢复为 0.5 秒" />
                         </Grid>
                     </labs:SettingsCard>
+                    <labs:SettingsCard
+                        MaxWidth="2000"
+                        Header="按住 Alt 临时显示浮窗"
+                        Description="游戏在前台时按住 Alt，浮窗立刻整块显示、期间不淡出，松开后回到正常显隐；中途切到别的程序按松开处理">
+                        <ToggleSwitch
+                            x:Name="AltHoldShowToggle"
+                            OffContent="关"
+                            OnContent="开" />
+                    </labs:SettingsCard>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

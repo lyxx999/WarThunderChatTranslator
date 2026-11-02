@@ -29,6 +29,7 @@ namespace WarThunderChatTranslator.FloatWindow
         private ChatPoller _poller;
         private GameFocusWatcher _focusWatcher;
         private EnterHoldWatcher _enterWatcher;
+        private AltHoldWatcher _altWatcher;
         private IReadOnlyList<ChatMessage> _latest;
         private volatile bool _enabled;
         private volatile bool _disposed;
@@ -47,7 +48,13 @@ namespace WarThunderChatTranslator.FloatWindow
         private string _clearMode = "exit"; // "exit"=退出对局立即清空，"next"=下一局开始时清空
         private bool _enterTogglePin = true; // 长按回车切换浮窗固定显示（仅游戏前台时生效）
         private int _enterHoldMs = EnterHoldWatcher.DefaultHoldThresholdMs; // 长按回车判定阈值
+        private bool _showOnAltHold = true; // 对局中按住 Alt 临时显示浮窗
+        private bool _perVehicleLayout = true; // 按载具类型分别记忆浮窗位置与大小
+        private bool _layoutPerVehicle = true; // 当前窗口实际按哪种规则摆放（用于识别开关变化）
+        private string _vehicleKind; // 对局中所开载具类型：air / tank / naval（null=未定或不在对局）
         private bool _hideWhenGameInactive; // 游戏（且翻译器自己）都不在前台时隐藏浮窗
+        private bool _hideOnSpawnScreen = true; // 还在选车/重生界面（没出生）时隐藏浮窗
+        private double _pollIntervalSec = ChatPoller.DefaultIntervalSeconds; // 向游戏问一次"有新消息吗"的间隔
 
         public bool Enabled => _enabled;
 
@@ -99,6 +106,7 @@ namespace WarThunderChatTranslator.FloatWindow
                 {
                     _poller?.Stop();
                     _enterWatcher?.Stop();
+                    _altWatcher?.Stop();
                     _window?.HideNow();
                 }
             });
@@ -122,8 +130,21 @@ namespace WarThunderChatTranslator.FloatWindow
                 }
 
                 ApplyAppearance();
+                if (_poller != null)
+                {
+                    // 轮询间隔改了就换节奏：不重建轮询器，避免把旧消息当成新消息重报一遍
+                    _poller.IntervalSeconds = _pollIntervalSec;
+                }
                 SyncEnterWatcher();
+                SyncAltWatcher();
+                if (_perVehicleLayout != _layoutPerVehicle)
+                {
+                    // 刚切换「按载具类型分别记忆」：立刻把窗口挪到对应的那一份位置
+                    _layoutPerVehicle = _perVehicleLayout;
+                    ApplyVehicleLayout();
+                }
                 ApplyFocusGate();
+                ApplySpawnGate();
                 // 重渲染现有消息，使描边/颜色等外观改动立即生效（不使隐藏窗口出现）
                 if (_pinned || _window.IsVisible)
                 {
@@ -158,6 +179,14 @@ namespace WarThunderChatTranslator.FloatWindow
             try
             {
                 _enterWatcher?.Stop();
+            }
+            catch
+            {
+                // 忽略：进程正在退出
+            }
+            try
+            {
+                _altWatcher?.Stop();
             }
             catch
             {
@@ -227,9 +256,13 @@ namespace WarThunderChatTranslator.FloatWindow
                 _poller.MessagesReceived += OnMessagesReceived;
                 _poller.MatchStarted += OnMatchStarted;
                 _poller.MatchEnded += OnMatchEnded;
+                _poller.VehicleKindChanged += OnVehicleKindChanged;
+                _poller.SpawnGateChanged += OnSpawnGateChanged;
             }
+            _poller.IntervalSeconds = _pollIntervalSec;
             _poller.Start();
             SyncEnterWatcher();
+            SyncAltWatcher();
             if (_pinned)
             {
                 // 固定模式：即使暂无消息也立即显示（占位提示）
@@ -247,50 +280,70 @@ namespace WarThunderChatTranslator.FloatWindow
             _window = new FloatWindow();
             _window.LayoutChanged += OnLayoutChanged;
 
-            double? left = null;
-            double? top = null;
-            var pos = ApplicationConfig.GetSettings("FloatWindow_Position");
-            if (!string.IsNullOrWhiteSpace(pos))
-            {
-                var parts = pos.Split(',');
-                if (parts.Length == 2
-                    && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double l)
-                    && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double t))
-                {
-                    left = l;
-                    top = t;
-                }
-            }
-
-            double? width = null;
-            double? height = null;
-            var size = ApplicationConfig.GetSettings("FloatWindow_Size");
-            if (!string.IsNullOrWhiteSpace(size))
-            {
-                var parts = size.Split(',');
-                if (parts.Length == 2
-                    && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double w)
-                    && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double h))
-                {
-                    width = w;
-                    height = h;
-                }
-            }
-
+            ReadRect(_perVehicleLayout ? _vehicleKind : null,
+                out double? left, out double? top, out double? width, out double? height);
+            _layoutPerVehicle = _perVehicleLayout;
             _window.RestoreLayout(left, top, width, height);
             ApplyAppearance();
 
             // 初始穿透状态：游戏在前台则立即穿透
             _window.SetClickThrough(GameFocusWatcher.IsGameInForeground());
             ApplyFocusGate();
+            ApplySpawnGate();
         }
 
         private void OnLayoutChanged(double left, double top, double width, double height)
         {
-            ApplicationConfig.SaveSettings("FloatWindow_Position",
-                string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##}", left, top));
-            ApplicationConfig.SaveSettings("FloatWindow_Size",
-                string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##}", width, height));
+            string pos = string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##}", left, top);
+            string size = string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##}", width, height);
+            ApplicationConfig.SaveSettings("FloatWindow_Position", pos);
+            ApplicationConfig.SaveSettings("FloatWindow_Size", size);
+            // 全局那一份始终跟着最新拖动结果走：关掉「按载具类型分别记忆」时窗口就停在这儿
+            if (_perVehicleLayout && !string.IsNullOrEmpty(_vehicleKind))
+            {
+                ApplicationConfig.SaveSettings("FloatWindow_Position_" + _vehicleKind, pos);
+                ApplicationConfig.SaveSettings("FloatWindow_Size_" + _vehicleKind, size);
+            }
+        }
+
+        /// <summary>读某载具类型记住的位置/大小；该类型没单独拖动过就回落到全局那一份。</summary>
+        private static void ReadRect(string kind, out double? left, out double? top,
+            out double? width, out double? height)
+        {
+            string suffix = string.IsNullOrEmpty(kind) ? string.Empty : "_" + kind;
+            ReadPair("FloatWindow_Position" + suffix, out left, out top);
+            ReadPair("FloatWindow_Size" + suffix, out width, out height);
+            if (suffix.Length == 0)
+            {
+                return;
+            }
+            if (!left.HasValue || !top.HasValue)
+            {
+                ReadPair("FloatWindow_Position", out left, out top);
+            }
+            if (!width.HasValue || !height.HasValue)
+            {
+                ReadPair("FloatWindow_Size", out width, out height);
+            }
+        }
+
+        private static void ReadPair(string key, out double? first, out double? second)
+        {
+            first = null;
+            second = null;
+            var raw = ApplicationConfig.GetSettings(key);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return;
+            }
+            var parts = raw.Split(',');
+            if (parts.Length == 2
+                && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+                && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y))
+            {
+                first = x;
+                second = y;
+            }
         }
 
         private void OnMessagesReceived(IReadOnlyList<ChatMessage> messages)
@@ -419,6 +472,48 @@ namespace WarThunderChatTranslator.FloatWindow
             }
         }
 
+        // ---------- 选车/重生界面隐藏（WPF 线程） ----------
+
+        /// <summary>
+        /// 「选车界面隐藏浮窗」：还没出生（选车、阵亡等待重生、观战队友）时收起浮窗，
+        /// 免得它压在选择界面上。这道门只在确认为对局中时才可能落下，车库与结算页不受影响。
+        /// 按住 Alt 的查看不受这道门限制，松手后由 FloatWindow 自己收回。
+        /// 在 WPF 线程调用。
+        /// </summary>
+        private void ApplySpawnGate()
+        {
+            if (_window == null)
+            {
+                return;
+            }
+
+            bool hide = _hideOnSpawnScreen && _poller != null && _poller.SpawnGateHidden;
+            _window.SetSpawnHidden(hide);
+            if (!hide && _pinned)
+            {
+                // 出生了：固定显示的浮窗立刻放回来（选车界面期间是被这道门收起的）
+                _window.UpdateMessages(_latest ?? new List<ChatMessage>());
+            }
+        }
+
+        private void OnSpawnGateChanged(bool hidden)
+        {
+            // 浮窗因"还没出生"被收起 / 出生后恢复：排查"浮窗不弹"时要能看到是哪一道门拦的
+            NLog.LogManager.GetCurrentClassLogger().Info("float hidden by spawn-screen gate={0}", hidden);
+            if (_disposed || !_enabled)
+            {
+                return;
+            }
+
+            BeginUi(() =>
+            {
+                if (!_disposed)
+                {
+                    ApplySpawnGate();
+                }
+            });
+        }
+
         // ---------- 长按回车切换固定显示（WPF 线程） ----------
 
         /// <summary>按设置启停长按回车侦测（在 WPF 线程调用）。</summary>
@@ -462,6 +557,97 @@ namespace WarThunderChatTranslator.FloatWindow
             });
         }
 
+        // ---------- 按住 Alt 临时显示（WPF 线程） ----------
+
+        /// <summary>按设置启停 Alt 按住侦测（在 WPF 线程调用）。</summary>
+        private void SyncAltWatcher()
+        {
+            if (_showOnAltHold && _enabled)
+            {
+                if (_altWatcher == null)
+                {
+                    _altWatcher = new AltHoldWatcher();
+                    _altWatcher.HoldChanged += OnAltHoldChanged;
+                }
+                _altWatcher.Start();
+            }
+            else
+            {
+                _altWatcher?.Stop();
+            }
+        }
+
+        private void OnAltHoldChanged(bool down)
+        {
+            NLog.LogManager.GetCurrentClassLogger().Info("alt peek edge down={0} enabled={1}", down, _enabled);
+            if (_disposed || !_enabled)
+            {
+                return;
+            }
+
+            BeginUi(() =>
+            {
+                if (_disposed || !_enabled)
+                {
+                    return;
+                }
+                if (down)
+                {
+                    // 还没有任何消息可看时不凭空弹窗
+                    if (_latest == null)
+                    {
+                        NLog.LogManager.GetCurrentClassLogger().Info("alt peek skipped: no messages received yet");
+                        return;
+                    }
+                    EnsureWindow();
+                    _window.SetHoldVisible(true);
+                    _window.UpdateMessages(_latest);
+                }
+                else
+                {
+                    _window?.SetHoldVisible(false);
+                }
+            });
+        }
+
+        // ---------- 按载具类型分别记忆位置（WPF 线程） ----------
+
+        private void OnVehicleKindChanged(string kind)
+        {
+            if (_disposed || !_enabled)
+            {
+                return;
+            }
+
+            BeginUi(() =>
+            {
+                if (_disposed || !_enabled)
+                {
+                    return;
+                }
+                _vehicleKind = kind;
+                if (string.IsNullOrEmpty(kind) || !_perVehicleLayout || _window == null)
+                {
+                    return; // 不在对局/没开分别记忆：保持原位，不做任何挪动
+                }
+                ApplyVehicleLayout();
+                // 位置会自己跳动，没有这行日志用户只会觉得"浮窗怎么跑这儿来了"
+                NLog.LogManager.GetCurrentClassLogger().Info("float layout switched to vehicle kind '{0}'", kind);
+            });
+        }
+
+        /// <summary>把窗口摆到当前载具类型记住的位置与大小（该类型没记过则沿用全局那份）。</summary>
+        private void ApplyVehicleLayout()
+        {
+            if (_window == null)
+            {
+                return;
+            }
+            ReadRect(_perVehicleLayout ? _vehicleKind : null,
+                out double? left, out double? top, out double? width, out double? height);
+            _window.RestoreLayout(left, top, width, height);
+        }
+
         /// <summary>把操作投递到 WPF 浮窗线程（线程安全）。</summary>
         private void BeginUi(Action action)
         {
@@ -498,7 +684,15 @@ namespace WarThunderChatTranslator.FloatWindow
                 || ParseBool(ApplicationConfig.GetSettings("FloatWindow_TogglePinByEnter"));
             _enterHoldMs = ParseInt(ApplicationConfig.GetSettings("FloatWindow_EnterHoldMs"),
                 EnterHoldWatcher.DefaultHoldThresholdMs);
+            _showOnAltHold = ApplicationConfig.GetSettings("FloatWindow_ShowOnAltHold") == null
+                || ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowOnAltHold"));
+            _perVehicleLayout = ApplicationConfig.GetSettings("FloatWindow_PerVehicleLayout") == null
+                || ParseBool(ApplicationConfig.GetSettings("FloatWindow_PerVehicleLayout"));
             _hideWhenGameInactive = ParseBool(ApplicationConfig.GetSettings("FloatWindow_HideWhenGameInactive"));
+            _hideOnSpawnScreen = ApplicationConfig.GetSettings("FloatWindow_HideOnSpawnScreen") == null
+                || ParseBool(ApplicationConfig.GetSettings("FloatWindow_HideOnSpawnScreen"));
+            _pollIntervalSec = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_PollInterval"),
+                ChatPoller.DefaultIntervalSeconds);
         }
 
         private void ApplyAppearance()

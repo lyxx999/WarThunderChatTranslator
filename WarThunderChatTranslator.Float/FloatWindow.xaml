@@ -24,11 +24,10 @@
         </Style>
     </Window.Resources>
     <Border x:Name="RootBorder"
-            Margin="6"
-            CornerRadius="10"
+            Margin="0"
+            CornerRadius="0"
             Background="#CC101418"
-            BorderBrush="#33FFFFFF"
-            BorderThickness="1">
+            BorderThickness="0">
         <Grid x:Name="ContentGrid"
               Margin="12,10,12,10"
               TextElement.FontSize="14"
