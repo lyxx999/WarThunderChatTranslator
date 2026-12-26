@@ -22,6 +22,7 @@ namespace WarThunderChatTranslator.Pages
         public APIPage()
         {
             InitializeComponent();
+            AdaptiveEditor.Configure(CustomAI_SystemPrompt, CustomAI_BaseUrl, CustomAI_ApiKey, CustomAI_Model, CustomAI_Endpoint, Bing_Token);
             _logger = LogManager.GetCurrentClassLogger();
         }
 

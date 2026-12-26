@@ -38,6 +38,7 @@ namespace WarThunderChatTranslator.Pages
         public ThemePage()
         {
             this.InitializeComponent();
+            AdaptiveEditor.Configure(BackgroundCSS);
         }
         private void Grid_Loaded(object sender, RoutedEventArgs e)
         {
