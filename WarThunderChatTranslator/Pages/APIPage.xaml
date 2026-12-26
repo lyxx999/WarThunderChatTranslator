@@ -139,6 +139,24 @@
                                     TextWrapping="Wrap" />
                             </labs:SettingsCard>
                             <labs:SettingsCard
+                                Header="离线词库 · 简体中文"
+                                ContentAlignment="Vertical"
+                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <labs:SettingsCard.HeaderIcon>
+                                    <FontIcon Glyph="&#xE82D;" />
+                                </labs:SettingsCard.HeaderIcon>
+                                <StackPanel Spacing="8">
+                                    <ToggleSwitch x:Name="DictionaryEnabled" OnContent="已开启" OffContent="已关闭" Toggled="Dictionary_Toggled" />
+                                    <TextBlock Text="仅将命中的词义附加给当前 AI 服务。只导入可信 JSON 文件。" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Content="导入 JSON" Click="ImportDictionary_Click" />
+                                        <Button Content="打开目录" Click="OpenDictionary_Click" />
+                                        <Button Content="重新加载" Click="ReloadDictionary_Click" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="DictionaryStatus" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </labs:SettingsCard>
+                            <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="测试翻译功能"
                                 Header="测试">

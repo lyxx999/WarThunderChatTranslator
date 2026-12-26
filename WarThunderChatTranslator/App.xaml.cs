@@ -34,6 +34,7 @@ namespace WarThunderChatTranslator
         public static IThemeService themeService { get; set; }
 
         private Window m_window;
+        internal IntPtr SettingsHandle => WinRT.Interop.WindowNative.GetWindowHandle(m_window);
         public TaskbarIcon TrayIcon { get; private set; }
         private static readonly string url = IsAdmin() ? "http://+:8100/" : "http://localhost:8100/";
         private HttpListener _httpListener;

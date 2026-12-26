@@ -19,6 +19,10 @@ namespace WarThunderChatTranslator.Helpers
         static NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         static AggregateTranslator translator;
         static HttpClient client;
+        private static readonly Lazy<OfflineLexicon> dictionary = new(() => new OfflineLexicon(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "Dictionaries"),
+            System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "Dictionaries")));
+        public static OfflineLexicon Dictionary => dictionary.Value;
         public static void init() {
             UpdateHttpClient();
         }
@@ -127,7 +131,8 @@ namespace WarThunderChatTranslator.Helpers
                         var model = ApplicationConfig.GetSettings("CustomAI_Model") ?? "";
                         var endpoint = ApplicationConfig.GetSettings("CustomAI_Endpoint") ?? "/chat/completions";
                         var systemPrompt = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
-                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new CustomAITranslator(client, baseUrl, apiKey, model, endpoint, systemPrompt) });
+                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new CustomAITranslator(client, baseUrl, apiKey, model, endpoint, systemPrompt,
+                            ApplicationConfig.GetSettings("OfflineDictionary") == "off" ? null : Dictionary) });
                         break;
                     }
             }

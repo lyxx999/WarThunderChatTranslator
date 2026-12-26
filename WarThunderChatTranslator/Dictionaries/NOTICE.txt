@@ -1,0 +1,14 @@
+离线词库来源与修改说明
+
+Abbreve.json
+Copyright 2022 Njong Emy. Apache License 2.0, see Abbreve-LICENSE.txt.
+https://github.com/Njong392/Abbreve/tree/3d0392a41e0ca2574c9010f299646df78c987989/public/server/db
+Modified: 74 abbreviations and their expansions selected, converted to JSON array and annotated with Chinese translations. Only aliases and Chinese hints are used at runtime.
+
+Memes.json
+chinese-meme-dict — 作者：sky（出力）、楠（出token）— CC BY 4.0
+https://github.com/re-skylar/chinese-meme-dict/blob/e02f1eaf823000dbfa31ea0427afe920466f3626/data/memes.json
+https://creativecommons.org/licenses/by/4.0/ 许可全文见 Memes-LICENSE.txt
+修改：选取 30 个中文词头，新增外语别名映射并转换数据结构，未复制 AI 释义。该文件按 CC BY 4.0 提供。
+
+WarThunder.json 是本项目整理的优先词条，无上游背书。
