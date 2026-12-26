@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
 using WarThunderChatTranslator.Configurations;
-using WarThunderChatTranslator.Dialogs;
 using WarThunderChatTranslator.Helpers;
 using GTranslate;
 using GTranslate.Translators;
 using NLog;
 using Windows.UI.Notifications;
-using System.Threading.Tasks;
 
 namespace WarThunderChatTranslator.Pages
 {
@@ -24,6 +24,8 @@ namespace WarThunderChatTranslator.Pages
             InitializeComponent();
             AdaptiveEditor.Configure(CustomAI_SystemPrompt, CustomAI_BaseUrl, CustomAI_ApiKey, CustomAI_Model, CustomAI_Endpoint, Bing_Token);
             _logger = LogManager.GetCurrentClassLogger();
+            LoadTestSuites();
+            Unloaded += (_, _) => _stopTests = true;
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -213,39 +215,98 @@ namespace WarThunderChatTranslator.Pages
             }
         }
 
-        private async void Button_Click(object sender, RoutedEventArgs e)
-        {
-            var inputDialog = new InputDialog
-            {
-                XamlRoot = this.XamlRoot,
-                Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style
-            };
-            var result = await inputDialog.ShowAsync();
+        private sealed record TestCase(string Source, string Criteria);
+        private bool _testing;
+        private bool _stopTests;
 
-            if (result != ContentDialogResult.Primary)
+        private void LoadTestSuites()
+        {
+            using var stream = typeof(APIPage).Assembly.GetManifestResourceStream("TranslationTests.json");
+            using var reader = new StreamReader(stream);
+            var suites = JsonConvert.DeserializeObject<Dictionary<string, TestCase[]>>(reader.ReadToEnd());
+            suites.Add("全部去重", suites.Values.SelectMany(group => group).DistinctBy(item => item.Source).ToArray());
+            foreach (var (name, cases) in suites)
             {
+                TestSuite.Items.Add(new ComboBoxItem { Content = $"{name} · {cases.Length} 条", Tag = cases });
+            }
+            TestSuite.SelectedIndex = 0;
+        }
+
+        private async void RunTests_Click(object sender, RoutedEventArgs e)
+        {
+            if (_testing)
+            {
+                _stopTests = true;
+                RunTests.IsEnabled = false;
+                TestStatus.Text = "当前请求结束后停止…";
                 return;
             }
 
-            Checking.Visibility = Visibility.Visible;
-            TestResult.Visibility = Visibility.Visible;
-            TestResult.ClearValue(TextBlock.ForegroundProperty);
-            TestResult.Text = "翻译中，请稍候…";
+            TestStatus.Visibility = Visibility.Visible;
+            TestRows.Children.Clear();
+            TestScroll.Visibility = Visibility.Collapsed;
+            if (ApplicationConfig.GetSettings("TranslateAPI") == "CustomAI" && !CustomAIConfigValid(out var missing))
+            {
+                TestStatus.Text = $"请先填写{missing}";
+                return;
+            }
+
+            var cases = (TestCase[])((ComboBoxItem)TestSuite.SelectedItem).Tag;
+            _testing = true;
+            _stopTests = false;
+            foreach (var control in ApiSettings.Children.OfType<Control>()) control.IsEnabled = false;
+            TestSuite.IsEnabled = false;
+            RunTests.Content = "停止测试";
             try
             {
-                var translationResult = await TranslationHelper.TranslateAsync(inputDialog.text);
-                TestResult.Text = $"翻译结果：{translationResult.Translation}（调用翻译器：{translationResult.Service}）";
-                _logger.Debug($"翻译测试成功！翻译器：{translationResult.Service}, 翻译内容：{translationResult.Source}, 翻译结果：{translationResult.Translation}");
+                TranslationHelper.UpdateTranslator();
+                TestScroll.Visibility = Visibility.Visible;
+                int done = 0, failed = 0, fallback = 0;
+                double totalMs = 0;
+                foreach (var item in cases)
+                {
+                    if (_stopTests) break;
+                    TestStatus.Text = $"正在测试 {done + 1}/{cases.Length} · {item.Source}";
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
+                    string output;
+                    try
+                    {
+                        var result = await TranslationHelper.TranslateAsync(item.Source);
+                        timer.Stop();
+                        if (result.Service == "原文回退") fallback++;
+                        output = $"{result.Translation}（{result.Service}）";
+                    }
+                    catch (Exception ex)
+                    {
+                        timer.Stop();
+                        failed++;
+                        output = $"请求失败 · {ex.GetBaseException().Message}";
+                    }
+
+                    done++;
+                    totalMs += timer.Elapsed.TotalMilliseconds;
+                    TestRows.Children.Add(new TextBlock
+                    {
+                        TextWrapping = TextWrapping.Wrap,
+                        IsTextSelectionEnabled = true,
+                        Margin = new Thickness(0, 4, 12, 8),
+                        Text = $"{done:00}   {item.Source}   ·   {timer.Elapsed.TotalMilliseconds:F0} ms\n译文　{output}\n要点　{item.Criteria}"
+                    });
+                }
+
+                var state = done == cases.Length ? "已完成" : "已停止";
+                TestStatus.Text = $"{state} {done}/{cases.Length} · 失败 {failed} · 原文回退 {fallback} · 平均耗时 {totalMs / Math.Max(1, done):F0} ms（含失败请求）";
             }
             catch (Exception ex)
             {
-                TestResult.Foreground = (Brush)Application.Current.Resources["SystemErrorTextColor"];
-                TestResult.Text = $"翻译失败：{ex.Message}";
-                _logger.Debug($"翻译测试失败！翻译器：{TranslationHelper.getCurrentTranslator().Name}, 翻译内容：{inputDialog.text}, 错误：{ex.Message}");
+                TestStatus.Text = $"测试中断 · {ex.GetBaseException().Message}";
             }
             finally
             {
-                Checking.Visibility = Visibility.Collapsed;
+                _testing = false;
+                RunTests.Content = "开始测试";
+                foreach (var control in ApiSettings.Children.OfType<Control>()) control.IsEnabled = true;
+                RunTests.IsEnabled = TestSuite.IsEnabled = true;
             }
         }
 

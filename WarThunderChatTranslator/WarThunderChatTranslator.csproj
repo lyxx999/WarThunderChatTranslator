@@ -233,6 +233,7 @@
     <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="TranslationTests.json" LogicalName="TranslationTests.json" />
     <Content Include="Dictionaries\*.json;Dictionaries\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

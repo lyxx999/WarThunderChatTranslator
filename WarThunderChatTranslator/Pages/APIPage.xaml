@@ -29,13 +29,12 @@
             Text="翻译器API" />
 
         <ScrollViewer Grid.Row="1">
-            <Grid Padding="0,0,20,0" RowSpacing="0">
+            <StackPanel Padding="0,0,20,24" Spacing="8">
                 <ContentPresenter
                     x:Name="ModuleContentPresenter"
-                    Grid.Row="1"
                     Margin="0,0,0,0">
                     <ContentPresenter.Content>
-                        <StackPanel>
+                        <StackPanel x:Name="ApiSettings">
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="选择翻译器使用的翻译提供方"
@@ -156,33 +155,24 @@
                                     <TextBlock x:Name="DictionaryStatus" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" />
                                 </StackPanel>
                             </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Description="测试翻译功能"
-                                Header="测试">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xf87b;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="18">
-                                        <ProgressRing
-                                            x:Name="Checking"
-                                            Width="24"
-                                            Height="24"
-                                            Visibility="Collapsed" />
-                                        <Button Click="Button_Click" Content="测试翻译功能" />
-                                    </StackPanel>
-                                    <TextBlock
-                                        x:Name="TestResult"
-                                        Margin="0,12,0,0"
-                                        TextWrapping="Wrap"
-                                        Visibility="Collapsed" />
-                                </StackPanel>
-                            </labs:SettingsCard>
                         </StackPanel>
                     </ContentPresenter.Content>
                 </ContentPresenter>
-            </Grid>
+                <labs:SettingsCard Header="预制翻译测试" Description="按顺序调用当前接口，逐条对照参考要点。">
+                    <labs:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xf87b;" />
+                    </labs:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ComboBox x:Name="TestSuite" AutomationProperties.Name="测试语料" />
+                        <Button x:Name="RunTests" Click="RunTests_Click" Content="开始测试" />
+                    </StackPanel>
+                </labs:SettingsCard>
+                <TextBlock x:Name="TestStatus" TextWrapping="Wrap" Visibility="Collapsed" />
+                <ScrollViewer x:Name="TestScroll" MaxHeight="380" Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="TestRows" Spacing="6" />
+                </ScrollViewer>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </Page>
