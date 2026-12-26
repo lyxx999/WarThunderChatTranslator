@@ -7,8 +7,19 @@ namespace WarThunderChatTranslator.FloatWindow
     /// <summary>
     /// 浮窗单条消息的视图模型（WPF 数据绑定用）。
     /// </summary>
-    public class FloatMessageItem
+    public class FloatMessageItem : System.ComponentModel.INotifyPropertyChanged
     {
+        internal WarThunderChatTranslator.Entities.ChatMessage Message { get; set; }
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
+        internal void Replace(List<FloatSegment> segments, string line, Visibility original)
+        {
+            Segments = segments;
+            Line = line;
+            OriginalVisibility = original;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(string.Empty));
+        }
+
         /// <summary>主行分段：时间 [频道] 名字: 译文，每段带自己的颜色</summary>
         public List<FloatSegment> Segments { get; set; }
 

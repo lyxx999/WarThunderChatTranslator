@@ -28,10 +28,12 @@ namespace WarThunderChatTranslator.Dialogs
     public sealed partial class ColorPickerDialog : ContentDialog
     {
         public Color pickerColor;
-        public ColorPickerDialog(Color previouscolor)
+        public ColorPickerDialog(Color previouscolor, bool allowAlpha = true)
         {
+            pickerColor = previouscolor;
             this.InitializeComponent();
-            pickerColor= previouscolor;
+            Picker.IsAlphaEnabled = allowAlpha;
+            Picker.IsAlphaSliderVisible = allowAlpha;
         }
     }
 }

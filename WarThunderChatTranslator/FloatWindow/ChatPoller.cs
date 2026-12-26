@@ -146,73 +146,75 @@ namespace WarThunderChatTranslator.FloatWindow
 
             try
             {
+                var boundary = ProbeMatchStateAsync();
                 List<ChatMessage> messages =
                     Environment.GetEnvironmentVariable("WCT_FAKE_CHAT") == "1"
                         ? FakeMessages()
-                        : await ChatService.FetchAndTranslateAsync(0);
+                        : await ChatService.FetchRawAsync(0);
 
                 // 对局状态探测必须在本轮无条件执行（退出对局后聊天缓冲为空，
                 // 若放在消息处理之后会被提前 return 跳过）
-                await ProbeMatchStateAsync();
-                await ProbeVehicleKindAsync();
-                await ProbeSelfSpawnedAsync();
+                await boundary;
+                var probes = Task.WhenAll(ProbeVehicleKindAsync(), ProbeSelfSpawnedAsync());
+                PublishRaw(messages);
+                await probes;
                 SyncSpawnGate();
-
-                if (messages == null || messages.Count == 0)
-                {
-                    return;
-                }
-
-                bool anyNew;
-                long maxTime = messages.Max(m => m.Time);
-                lock (_gate)
-                {
-                    // 时间回退说明本批是上一局/上次会话的残留（早已显示过），只需静默重新播种。
-                    // 绝不能把它当成"一批新消息"上报：轮询 2 秒一轮，而显示时长可以到 60 秒，
-                    // 每轮都上报就会把浮窗的淡出倒计时一路往前推，浮窗永远不淡出。
-                    // （游戏重启/换局导致的 ID 复用，由下面的对局边界归零负责。）
-                    bool regressed = _lastMaxTime > 0 && maxTime < _lastMaxTime;
-                    if (regressed)
-                    {
-                        _seenIds.Clear();
-                    }
-                    _lastMaxTime = maxTime;
-
-                    anyNew = false;
-                    foreach (var m in messages)
-                    {
-                        if (!regressed && _seenIds.Add(m.Id))
-                        {
-                            anyNew = true;
-                        }
-                    }
-
-                    if (_seenIds.Count > 1000)
-                    {
-                        // 防止无界增长：只保留本轮消息（同样不制造"新消息"）
-                        _seenIds.Clear();
-                        foreach (var m in messages)
-                        {
-                            _seenIds.Add(m.Id);
-                        }
-                    }
-                }
-
-                if (anyNew)
-                {
-                    MessagesReceived?.Invoke(messages);
-                }
             }
             catch
             {
-                // 游戏未运行、端口不可达、JSON 异常：本轮静默
+                // 游戏可能正在关闭。
             }
             finally
             {
-                lock (_gate)
+                lock (_gate) { _polling = false; }
+            }
+        }
+
+        private void PublishRaw(List<ChatMessage> messages)
+        {
+            if (messages == null || messages.Count == 0)
+            {
+                return;
+            }
+
+            bool anyNew;
+            long maxTime = messages.Max(m => m.Time);
+            lock (_gate)
+            {
+                // 时间回退说明本批是上一局/上次会话的残留（早已显示过），只需静默重新播种。
+                // 绝不能把它当成"一批新消息"上报：轮询 2 秒一轮，而显示时长可以到 60 秒，
+                // 每轮都上报就会把浮窗的淡出倒计时一路往前推，浮窗永远不淡出。
+                // （游戏重启/换局导致的 ID 复用，由下面的对局边界归零负责。）
+                bool regressed = _lastMaxTime > 0 && maxTime < _lastMaxTime;
+                if (regressed)
                 {
-                    _polling = false;
+                    _seenIds.Clear();
                 }
+                _lastMaxTime = maxTime;
+
+                anyNew = false;
+                foreach (var m in messages)
+                {
+                    if (_seenIds.Add(m.Id) && !regressed)
+                    {
+                        anyNew = true;
+                    }
+                }
+
+                if (_seenIds.Count > 1000)
+                {
+                    // 防止无界增长：只保留本轮消息（同样不制造"新消息"）
+                    _seenIds.Clear();
+                    foreach (var m in messages)
+                    {
+                        _seenIds.Add(m.Id);
+                    }
+                }
+            }
+
+            if (anyNew)
+            {
+                MessagesReceived?.Invoke(messages);
             }
         }
 

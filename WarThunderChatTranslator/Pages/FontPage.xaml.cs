@@ -37,12 +37,162 @@ namespace WarThunderChatTranslator.Pages
         {
             InitializeComponent();
             InitializeFontColors();
+            LoadPlayerRules();
             LoadFontFamilies();
 
             // lambda 接线（WinAppSDK 1.5 中 Slider/ToggleSwitch 事件参数类型不便显式引用）
             OutlineToggle.Toggled += (s, e) => OnOutlineToggled();
             OutlineWidthSlider.ValueChanged += (s, e) => OnOutlineWidthChanged();
             LineSpacingSlider.ValueChanged += (s, e) => OnLineSpacingChanged();
+        }
+
+        private sealed class PlayerRuleRow
+        {
+            internal readonly TextBox Pattern = new() { PlaceholderText = "昵称正则，如 ^Ace_77$", Width = 200, MaxLength = 160 };
+            internal readonly Rectangle Swatch = new() { Width = 30, Height = 30, Margin = new Thickness(0, 0, 10, 0) };
+            internal readonly TextBlock Status = new() { MaxWidth = 210, TextWrapping = TextWrapping.Wrap };
+            internal readonly WinUICommunity.SettingsCard Card = new();
+            internal string Color;
+            internal string Saved;
+        }
+
+        private readonly List<PlayerRuleRow> playerRows = new();
+
+        private void LoadPlayerRules()
+        {
+            var saved = ApplicationConfig.GetSettings("PlayerColorRules") ?? "";
+            foreach (var line in saved.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var rule = Regex.Match(line.Trim(), @"^(#[0-9a-fA-F]{6})\s+(.+)$");
+                if (rule.Success) CreatePlayerRow(rule.Groups[1].Value, rule.Groups[2].Value);
+            }
+            RefreshPlayerPreview();
+        }
+
+        private void AddPlayer_Click(object sender, RoutedEventArgs e)
+        {
+            var row = playerRows.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Pattern.Text))
+                ?? CreatePlayerRow("#FFB020", "");
+            RefreshPlayerPreview();
+            row.Pattern.DispatcherQueue.TryEnqueue(() =>
+            {
+                row.Pattern.Focus(FocusState.Programmatic);
+                row.Pattern.StartBringIntoView();
+            });
+        }
+
+        private PlayerRuleRow CreatePlayerRow(string color, string pattern)
+        {
+            var row = new PlayerRuleRow { Color = color, Saved = pattern.Length == 0 ? null : color + " " + pattern };
+            row.Pattern.Text = pattern;
+            row.Card.HeaderIcon = new FontIcon { Glyph = "\uE8D3" };
+            row.Card.Header = row.Pattern;
+            row.Card.Description = row.Status;
+            var pick = new Button { Content = "选择颜色" };
+            var remove = new Button { Content = "删除规则", Margin = new Thickness(12, 0, 0, 0) };
+            var controls = new StackPanel { Orientation = Orientation.Horizontal };
+            controls.Children.Add(row.Swatch);
+            controls.Children.Add(pick);
+            controls.Children.Add(remove);
+            row.Card.Content = controls;
+            row.Card.SizeChanged += (_, args) =>
+                row.Pattern.Width = Math.Clamp(args.NewSize.Width - 350, 165, 390);
+            row.Pattern.TextChanged += (_, _) => PreviewRow(row);
+            row.Pattern.LostFocus += (_, _) => CommitRow(row);
+            row.Pattern.KeyDown += (_, args) =>
+            {
+                if (args.Key != Windows.System.VirtualKey.Enter) return;
+                CommitRow(row);
+                args.Handled = true;
+            };
+            pick.Click += async (_, _) =>
+            {
+                var dialog = new ColorPickerDialog(ToColor("FF" + row.Color.Substring(1)), false)
+                {
+                    XamlRoot = XamlRoot,
+                    Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style
+                };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                var c = dialog.pickerColor;
+                row.Color = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+                CommitRow(row);
+            };
+            remove.Click += (_, _) => RemoveRow(row);
+            playerRows.Add(row);
+            PlayerRows.Children.Add(row.Card);
+            PreviewRow(row);
+            return row;
+        }
+
+        private string RuleText(PlayerRuleRow row) => row.Color + " " + row.Pattern.Text.Trim();
+
+        private bool PreviewRow(PlayerRuleRow row)
+        {
+            row.Swatch.Fill = new SolidColorBrush(ToColor("FF" + row.Color.Substring(1)));
+            if (string.IsNullOrWhiteSpace(row.Pattern.Text))
+            {
+                row.Status.Text = row.Color + (row.Saved == null ? " · 待填写" : " · 不能为空，原规则仍生效");
+                return false;
+            }
+            var line = RuleText(row);
+            try { PlayerColors.Parse(line); }
+            catch (FormatException)
+            {
+                row.Status.Text = "正则无效，未保存";
+                return false;
+            }
+            row.Status.Text = row.Color + (line == row.Saved ? "" : " · 未保存");
+            return true;
+        }
+
+        private void CommitRow(PlayerRuleRow row)
+        {
+            if (!playerRows.Contains(row) || !PreviewRow(row)) return;
+            var next = RuleText(row);
+            if (next != row.Saved) SaveRow(row, next);
+        }
+
+        private void RemoveRow(PlayerRuleRow row)
+        {
+            if (row.Saved != null && !SaveRow(row, null)) return;
+            playerRows.Remove(row);
+            PlayerRows.Children.Remove(row.Card);
+            RefreshPlayerPreview();
+        }
+
+        // Keep other rows' last valid values, even when a draft is empty or invalid.
+        private bool SaveRow(PlayerRuleRow row, string next)
+        {
+            var lines = playerRows.Select(r => r == row ? next : r.Saved).Where(s => s != null);
+            var text = string.Join("\n", lines);
+            try
+            {
+                var rules = PlayerColors.Parse(text);
+                ApplicationConfig.SaveSettings("PlayerColorRules", text);
+                ChatService.SetColors(rules);
+            }
+            catch (FormatException ex) { row.Status.Text = ex.Message; return false; }
+            catch (Exception) { row.Status.Text = "保存失败，请重试"; return false; }
+            row.Saved = next;
+            row.Status.Text = row.Color;
+            RefreshPlayerPreview();
+            NotifyFloatWindow();
+            return true;
+        }
+
+        private void PlayerSample_Changed(object sender, TextChangedEventArgs e) => RefreshPlayerPreview();
+
+        private void RefreshPlayerPreview()
+        {
+            if (PlayerRuleStatus == null) return;
+            AddPlayerButton.IsEnabled = playerRows.Count < 50;
+            TestPlayerCard.Visibility = playerRows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            string name = PlayerSample.Text.Trim();
+            string color = ChatService.NameColor(name);
+            PlayerRuleStatus.ClearValue(TextBlock.ForegroundProperty);
+            PlayerRuleStatus.Text = name.Length == 0 ? $"已保存 {playerRows.Count(r => r.Saved != null)} 条规则"
+                : color == null ? "未匹配，使用阵营色" : name + "  " + color;
+            if (color != null) PlayerRuleStatus.Foreground = new SolidColorBrush(ToColor("FF" + color.Substring(1)));
         }
 
         private void InitializeFontColors()

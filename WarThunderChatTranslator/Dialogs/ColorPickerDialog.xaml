@@ -9,7 +9,7 @@
     CloseButtonText="取消">
 
     <StackPanel VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
-        <ColorPicker
+        <ColorPicker x:Name="Picker"
             Margin="10"
             IsAlphaEnabled="True"
             IsAlphaSliderVisible="True"

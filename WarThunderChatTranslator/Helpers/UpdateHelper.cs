@@ -26,17 +26,25 @@ namespace WarThunderChatTranslator.Helpers
 
     public static class UpdateHelper
     {
+        public const string Repository = "lyxx999/WarThunderChatTranslator";
+        public const string ProjectUrl = "https://github.com/" + Repository;
+        public static Uri ReleasesUri { get; } = new Uri(ProjectUrl + "/releases");
         private static readonly HttpClient client = new HttpClient();
 
-        public static async Task<UpdateInfo> CheckUpdateAsync(string owner, string repo)
+        static UpdateHelper()
         {
-            var json = await client.GetStringAsync($"https://api.github.com/repos/{owner}/{repo}/releases/latest");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WarThunderChatTranslator-AI");
+        }
+
+        public static async Task<UpdateInfo> CheckUpdateAsync()
+        {
+            var json = await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest");
             var token = JObject.Parse(json);
 
             var info = new UpdateInfo
             {
                 TagName = (string)token["tag_name"],
-                HtmlUrl = token["html_url"] != null ? new Uri((string)token["html_url"]) : null,
+                HtmlUrl = new Uri(ReleasesUri.AbsoluteUri + "/tag/" + Uri.EscapeDataString((string)token["tag_name"] ?? "")),
                 PublishedAt = DateTimeOffset.TryParse((string)token["published_at"], out var publishedAt) ? publishedAt : DateTimeOffset.Now
             };
 

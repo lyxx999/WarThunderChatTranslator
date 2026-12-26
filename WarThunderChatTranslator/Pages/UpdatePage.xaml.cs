@@ -16,10 +16,12 @@ namespace WarThunderChatTranslator.Pages
         private readonly Logger _logger;
         public string Version { get; } = $"V{Package.Current.Id.Version.Major}.{Package.Current.Id.Version.Minor}.{Package.Current.Id.Version.Build}.{Package.Current.Id.Version.Revision}";
 
+        public Uri ReleasesUri => UpdateHelper.ReleasesUri;
+
         public UpdatePage()
         {
             _logger = LogManager.GetCurrentClassLogger();
-            _logger.Info("打开参数配置页面");
+            _logger.Info("打开翻译器更新页面");
             InitializeComponent();
         }
 
@@ -42,8 +44,7 @@ namespace WarThunderChatTranslator.Pages
 
             try
             {
-                // 更新源自本 fork（不是上游 IShiraiKurokoI/WarThunderChatTranslator）
-                var updateInfo = await UpdateHelper.CheckUpdateAsync("lyxx999", "WarThunderChatTranslator");
+                var updateInfo = await UpdateHelper.CheckUpdateAsync();
                 var sizeString = updateInfo.Assets.Count > 0 ? ConvertSizeToString(updateInfo.Assets[0].Size) : "未知";
 
                 if (updateInfo.IsExistNewVersion)

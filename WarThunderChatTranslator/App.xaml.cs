@@ -506,7 +506,7 @@ namespace WarThunderChatTranslator
                 lastId = 0;
             }
 
-            var chatMessages = await ChatService.FetchAndTranslateAsync(lastId);
+            var chatMessages = await ChatService.FetchAndTranslateAsync(lastId, request.QueryString["preview"] == "1");
 
             if (chatMessages == null)
             {
@@ -514,7 +514,11 @@ namespace WarThunderChatTranslator
                 return;
             }
 
-            var processedData = JsonConvert.SerializeObject(chatMessages);
+            var processedData = JsonConvert.SerializeObject(chatMessages.Select(m => new
+            {
+                m.Id, m.Msg, m.Sender, m.Enemy, m.Mode, m.Time, m.TranslatedMessage,
+                m.PrettyMessage, m.Radio, PlayerColor = ChatService.NameColor(m.Sender)
+            }));
             await SendResponse(response, processedData, "application/json; charset=utf-8");
         }
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
@@ -359,9 +361,32 @@ namespace WarThunderChatTranslator.FloatWindow
                 {
                     return;
                 }
+                // Only schedule rows the overlay can show. Keep game order, prioritize newest work.
                 _latest = messages;
                 EnsureWindow();
+                var pending = new List<(ChatMessage Row, Task<string> Result)>();
+                foreach (var row in messages.TakeLast(FloatWindow.MaxMessages).Reverse())
+                {
+                    if (row.TranslatedMessage != null) continue; // developer preview
+                    var work = ChatService.Translate(row);
+                    if (work.IsCompletedSuccessfully) row.TranslatedMessage = work.Result;
+                    else pending.Add((row, work));
+                }
                 _window.UpdateMessages(messages);
+                foreach (var item in pending) _ = UpdateRowAsync(messages, item.Row, item.Result);
+            });
+        }
+
+        private async Task UpdateRowAsync(IReadOnlyList<ChatMessage> snapshot, ChatMessage row, Task<string> work)
+        {
+            var text = await work.ConfigureAwait(false);
+            if (text == row.Msg) return;
+            BeginUi(() =>
+            {
+                // A newer snapshot has its own observer of the shared task.
+                if (_disposed || !_enabled || !ReferenceEquals(snapshot, _latest)) return;
+                row.TranslatedMessage = text;
+                _window?.UpdateTranslation(row);
             });
         }
 
@@ -706,6 +731,7 @@ namespace WarThunderChatTranslator.FloatWindow
             string fontName = ApplicationConfig.GetSettings("FontFamily") ?? "Segoe UI";
             string fontStyle = ApplicationConfig.GetSettings("FontStyle") ?? "normal";
             // 文字颜色统一来自「字体和样式」页（同一套颜色也作用于浏览器面板）
+            _window.PlayerColor = ChatService.NameColor;
             _window.ApplySettings(
                 _displayDuration,
                 _fadeSpeed,

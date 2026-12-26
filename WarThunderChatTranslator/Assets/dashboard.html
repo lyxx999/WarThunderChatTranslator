@@ -13,43 +13,60 @@
     <div id="chat-container"></div>
 
     <script>
+        const chat = document.getElementById('chat-container');
+        const rows = new Map();
+
         async function fetchChatData() {
+            let delay = document.hidden ? 1500 : 250;
             try {
-                const response = await fetch('/gamechat');
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                const chatMessages = await response.json();
-                renderChatMessages(chatMessages);
-            } catch (error) {
-                console.error('Failed to fetch chat messages:', error);
+                const response = await fetch('/gamechat?preview=1', {cache: 'no-store'});
+                if (!response.ok) throw new Error();
+                const messages = await response.json();
+                if (Array.isArray(messages)) renderChatMessages(messages);
+                else delay = 1500;
+            } catch {
+                delay = 1500;
+            } finally {
+                setTimeout(fetchChatData, delay);
             }
         }
 
-        function renderChatMessages(chatMessages) {
-            const chatContainer = document.getElementById('chat-container');
-            chatContainer.innerHTML = '';
-
-            chatMessages.forEach(message => {
-                const messageDiv = document.createElement('div');
-                messageDiv.classList.add('chat-message');
-
-                if (!message.Sender && message.Enemy) {
-                    messageDiv.classList.add('system');
-                } else if (message.Enemy) {
-                    messageDiv.classList.add('enemy');
-                } else {
-                    messageDiv.classList.add('ally');
+        function renderChatMessages(messages) {
+            const follow = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 12;
+            const visible = new Set();
+            for (const msg of messages) {
+                const key = JSON.stringify([msg.Id, msg.Time, msg.Sender, msg.Msg]);
+                visible.add(key);
+                let row = rows.get(key);
+                if (!row) {
+                    const line = document.createElement('div');
+                    const kind = !msg.Sender && msg.Enemy ? 'system' : msg.Enemy ? 'enemy' : 'ally';
+                    line.className = 'chat-message ' + kind;
+                    const text = document.createElement('span');
+                    const name = document.createElement('span');
+                    const body = document.createElement('span');
+                    name.textContent = msg.Sender || '系统';
+                    body.textContent = msg.TranslatedMessage || msg.Msg;
+                    text.append('[' + msg.Mode + '] ', name, ': ', body);
+                    line.append(text);
+                    chat.append(line);
+                    row = {line, name, body};
+                    rows.set(key, row);
                 }
-
-                const messageText = document.createElement('span');
-                messageText.textContent = `[${message.Mode}] ${message.Sender || '系统'}: ${message.TranslatedMessage}`;
-                messageDiv.appendChild(messageText);
-
-                chatContainer.appendChild(messageDiv);
-            });
-
-            chatContainer.scrollTop = chatContainer.scrollHeight;
+                row.name.style.color = msg.PlayerColor || '';
+                const next = msg.TranslatedMessage || msg.Msg;
+                if (row.body.textContent !== next) {
+                    row.body.textContent = next;
+                    if (row.body.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+                        row.body.animate([{opacity: 0.42}, {opacity: 1}], {duration: 180});
+                }
+            }
+            for (const [key, row] of rows) {
+                if (visible.has(key)) continue;
+                row.line.remove();
+                rows.delete(key);
+            }
+            if (follow) chat.scrollTop = chat.scrollHeight;
         }
 
         function test() {
@@ -95,7 +112,6 @@
             renderChatMessages(testMessages);
         }
 
-        setInterval(fetchChatData, 4000);
         fetchChatData();
     </script>
 </body>

@@ -10,82 +10,25 @@
     <Grid>
         <ScrollViewer>
             <StackPanel Padding="20,24,20,0">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Image
-                            Width="40"
-                            Height="40"
-                            Source="ms-appx:///Assets/favicon.png" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="30"
-                            Text="战争雷霆聊天自动翻译器" />
-                        <TextBlock
-                            Margin="20,0,0,0"
-                            VerticalAlignment="Center"
-                            FontSize="18"
-                            Text="{x:Bind Version}" />
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image Width="48" Height="48" Source="ms-appx:///Assets/favicon.png" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Style="{StaticResource TitleTextBlockStyle}" TextWrapping="Wrap"
+                                   Text="战争雷霆聊天自动翻译器 AI 版" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Version}" />
                     </StackPanel>
-                </StackPanel>
-                <TextBlock
-                    Margin="0,10,0,10"
-                    FontSize="20"
-                    Text="本修改版维护" />
-                <StackPanel Margin="0,10,0,5" Orientation="Horizontal">
-                    <PersonPicture
-                        HorizontalAlignment="Left"
-                        DisplayName="lyxx999" />
-                    <StackPanel Margin="10,0,0,0">
-                        <TextBlock
-                            Margin="5,0,0,0"
-                            FontSize="18"
-                            FontWeight="Bold"
-                            Text="lyxx999" />
-                        <HyperlinkButton Content="Github主页" NavigateUri="https://github.com/lyxx999" />
-                        <TextBlock
-                            Margin="5,0,0,0"
-                            Text="本程序是下方原项目的修改版（fork），更新走下面「项目页面」的仓库" />
-                    </StackPanel>
-                </StackPanel>
+                </Grid>
+                <TextBlock Margin="0,18,0,4" TextWrapping="Wrap"
+                           Text="lyxx999 基于原版翻译器开发并维护本 AI 版，支持本地模型、离线词库和原文即时显示。" />
+                <HyperlinkButton Content="维护者 lyxx999" NavigateUri="https://github.com/lyxx999" />
 
-                <TextBlock
-                    Margin="0,16,0,10"
-                    FontSize="20"
-                    Text="原作者" />
-                <StackPanel Margin="0,10,0,5" Orientation="Horizontal">
-                    <PersonPicture
-                        HorizontalAlignment="Left"
-                        DisplayName="IShirai_KurokoI"
-                        ProfilePicture="ms-appx:///Assets/Author.png" />
-                    <StackPanel Margin="10,0,0,0">
-                        <TextBlock
-                            Margin="5,0,0,0"
-                            FontSize="18"
-                            FontWeight="Bold"
-                            Text="IShirai_KurokoI" />
-                        <HyperlinkButton Content="Github主页" NavigateUri="https://github.com/IShiraiKurokoI" />
-                        <HyperlinkButton Content="BiliBili主页" NavigateUri="https://space.bilibili.com/310144483" />
-                    </StackPanel>
-                </StackPanel>
-
-                <controls:SettingsCard Margin="0,4,0,0" Header="点此复制项目链接分享给好友">
-                    <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xe72d;" />
-                    </controls:SettingsCard.HeaderIcon>
-                    <Button
-                        x:Name="CopyLink"
-                        HorizontalAlignment="Right"
-                        Click="HyperlinkButton_Click"
-                        Content="复制链接" />
-                </controls:SettingsCard>
-
-                <controls:SettingsCard
-                    MaxWidth="2000"
-                    ActionIconToolTip="打开项目页面"
-                    Click="SettingsCard_Click"
-                    Description="本修改版（fork）的仓库：检查更新、发行说明与安装包都在这里"
-                    Header="项目页面"
-                    IsClickEnabled="True">
+                <controls:SettingsCard Margin="0,14,0,0" Header="GitHub 项目主页"
+                                       Description="{x:Bind Repository}" Click="SettingsCard_Click"
+                                       IsClickEnabled="True" ActionIconToolTip="打开项目主页">
                     <controls:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE12B;" />
                     </controls:SettingsCard.HeaderIcon>
@@ -93,27 +36,31 @@
                         <FontIcon FontSize="12" Glyph="&#xE8A7;" />
                     </controls:SettingsCard.ActionIcon>
                 </controls:SettingsCard>
-
-                <controls:SettingsCard
-                    MaxWidth="2000"
-                    Margin="0,4,0,0"
-                    ActionIconToolTip="打开原项目页面"
-                    Click="UpstreamCard_Click"
-                    Description="原项目 IShiraiKurokoI/WarThunderChatTranslator，本程序基于它修改并按 GPL v3 发布"
-                    Header="原项目页面"
-                    IsClickEnabled="True">
+                <controls:SettingsCard Margin="0,4,0,0" Header="版本更新" Description="查看 AI 版发行说明和下载文件">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE12B;" />
+                        <FontIcon Glyph="&#xE895;" />
                     </controls:SettingsCard.HeaderIcon>
-                    <controls:SettingsCard.ActionIcon>
-                        <FontIcon FontSize="12" Glyph="&#xE8A7;" />
-                    </controls:SettingsCard.ActionIcon>
+                    <HyperlinkButton Content="前往下载" NavigateUri="{x:Bind ReleasesUri}" />
                 </controls:SettingsCard>
+                <controls:SettingsCard Margin="0,4,0,0" Header="分享 AI 版项目">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE72D;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <Button x:Name="CopyLink" Click="HyperlinkButton_Click" Content="复制链接" />
+                </controls:SettingsCard>
+
+                <TextBlock Margin="0,22,0,6" FontWeight="SemiBold" Text="项目来源" />
+                <TextBlock Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap">
+                    <Run Text="本版本基于" />
+                    <Hyperlink NavigateUri="https://github.com/IShiraiKurokoI/WarThunderChatTranslator">WarThunderChatTranslator</Hyperlink>
+                    <Run Text="修改，按 GPL v3 发布。感谢原作者" />
+                    <Hyperlink NavigateUri="https://github.com/IShiraiKurokoI">IShirai_KurokoI</Hyperlink><Run Text="。" />
+                </TextBlock>
 
                 <TeachingTip
                     x:Name="CopyTip"
                     Title="复制成功！"
-                    Subtitle="快将Github链接分享给好友吧"
+                    Subtitle="已复制 AI 版 GitHub 项目链接"
                     Target="{x:Bind CopyLink}">
                     <TeachingTip.IconSource>
                         <SymbolIconSource Symbol="Accept" />
@@ -122,7 +69,7 @@
 
                 <controls:SettingsExpander
                     MaxWidth="2000"
-                    Margin="0,0,0,20"
+                    Margin="0,16,0,20"
                     Header="感谢以下本应用中使用的开源项目">
                     <controls:SettingsExpander.HeaderIcon>
                         <FontIcon Glyph="&#xe734;" />

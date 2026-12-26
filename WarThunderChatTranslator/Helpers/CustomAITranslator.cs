@@ -84,7 +84,9 @@ namespace WarThunderChatTranslator.Helpers
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             }
 
-            using var response = await _client.SendAsync(request);
+            // A stalled model must not monopolize the live translation queue.
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var response = await _client.SendAsync(request, timeout.Token);
             var body = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)
             {

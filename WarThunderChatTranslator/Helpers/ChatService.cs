@@ -1,31 +1,43 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using WarThunderChatTranslator.Configurations;
 using WarThunderChatTranslator.Entities;
 
 namespace WarThunderChatTranslator.Helpers
 {
     /// <summary>
     /// 游戏消息共享管道：从游戏本地端口 8111 拉取、剥离颜色标签、翻译（带去重缓存）。
-    /// 浏览器面板的 /gamechat 接口与浮窗内置轮询共用；翻译缓存保证同一条消息只调用一次 AI。
+    /// 浏览器面板的 /gamechat 接口与浮窗内置轮询共用；同一条消息复用进行中的请求和结果。
     /// </summary>
     public static class ChatService
     {
         private static readonly int GamePort = 8111;
         private static readonly string ColorPattern = @"<color(.*?)>(.*?)<\/color>";
-        private static readonly ConcurrentDictionary<int, string> TranslationCache = new ConcurrentDictionary<int, string>();
+        private static readonly LiveTranslations Live = new(async text =>
+            (await TranslationHelper.TranslateAsync(text)).Translation);
+        private static readonly Lazy<PlayerColors> SavedColors = new(() =>
+        {
+            try { return PlayerColors.Parse(ApplicationConfig.GetSettings("PlayerColorRules")); }
+            catch (FormatException) { return PlayerColors.Parse(""); }
+        });
+        private static volatile PlayerColors editedColors;
+        public static string NameColor(string sender) => (editedColors ?? SavedColors.Value).Match(sender);
+        internal static void SetColors(PlayerColors value) => editedColors = value;
+
+        public static Task<string> Translate(ChatMessage message) =>
+            Live.Request(message, ApplicationConfig.GetSettings("TargetLanguage"));
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
 
         /// <summary>
-        /// 从游戏拉取消息（lastId=0 表示拉取全部近期消息）并翻译（已翻译的走缓存）。
+        /// 从游戏拉取消息（lastId=0 表示拉取全部近期消息），立即返回原文。
         /// 游戏未运行或端口不可达时返回 null。
         /// </summary>
-        public static async Task<List<ChatMessage>> FetchAndTranslateAsync(int lastId = 0)
+        public static async Task<List<ChatMessage>> FetchRawAsync(int lastId = 0)
         {
             string responseData;
             try
@@ -57,7 +69,8 @@ namespace WarThunderChatTranslator.Helpers
                 return null;
             }
 
-            var tasks = chatMessages.Select(async message =>
+            chatMessages.RemoveAll(m => m == null);
+            foreach (var message in chatMessages)
             {
                 // 无线电快捷指令取自游戏的本地化文案表，游戏会在每个字符之间插入 \t 做字距
                 // （实测："注\t意\t战\t术\t地\t图！<color=#FF00FF50> [d5]</color>"），玩家手打的文字里没有 \t。
@@ -66,39 +79,30 @@ namespace WarThunderChatTranslator.Helpers
                 // 判定必须在剥离 \t 之前做。
                 message.Radio = (message.Msg ?? string.Empty).Contains('\t');
 
-                message.Msg = Regex.Replace(message.Msg.Replace("\t", ""), ColorPattern, match => match.Groups[2].Value);
-                message.Mode = message.Mode.Replace("\t", "");
+                message.Msg = Regex.Replace((message.Msg ?? "").Replace("\t", ""), ColorPattern, match => match.Groups[2].Value);
+                message.Mode = (message.Mode ?? "").Replace("\t", "");
 
-                if (!TranslationCache.TryGetValue(message.Id, out string translatedMsg))
-                {
-                    try
-                    {
-                        var translationResult = await TranslationHelper.TranslateAsync(message.Msg);
-                        translatedMsg = translationResult.Translation;
-                        TranslationCache[message.Id] = translatedMsg;
-                    }
-                    catch
-                    {
-                        // 翻译失败不写缓存，下轮重试
-                        translatedMsg = "(翻译失败) " + message.Msg;
-                    }
-                }
-
-                message.TranslatedMessage = translatedMsg;
-                message.PrettyMessage = $"{message.Sender}: {translatedMsg}";
-            }).ToList();
-
-            await Task.WhenAll(tasks);
+                message.TranslatedMessage = null;
+            }
             return chatMessages;
         }
 
-        public static bool IsTranslated(int id) => TranslationCache.ContainsKey(id);
+        public static async Task<List<ChatMessage>> FetchAndTranslateAsync(int lastId, bool preview)
+        {
+            var messages = await FetchRawAsync(lastId);
+            if (messages == null) return null;
+            var tasks = messages.Select(Translate).ToArray();
+            if (!preview) await Task.WhenAll(tasks);
+            for (int i = 0; i < messages.Count; i++)
+            {
+                var m = messages[i];
+                m.TranslatedMessage = tasks[i].IsCompletedSuccessfully ? tasks[i].Result : m.Msg;
+                m.PrettyMessage = $"{m.Sender}: {m.TranslatedMessage}";
+            }
+            return messages;
+        }
 
-        /// <summary>
-        /// 清空翻译缓存（对局边界调用）：游戏消息 ID 可能跨对局重复，
-        /// 不清会导致新消息命中旧翻译。
-        /// </summary>
-        public static void ClearTranslationCache() => TranslationCache.Clear();
+        public static void ClearTranslationCache() => Live.Reset();
 
         /// <summary>
         /// 探测对局状态：游戏 /map_info.json 的 valid 字段

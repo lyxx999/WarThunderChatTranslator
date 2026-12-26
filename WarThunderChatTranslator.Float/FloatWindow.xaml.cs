@@ -27,7 +27,8 @@ namespace WarThunderChatTranslator.FloatWindow
         private const double MinFloatWidth = 220;
         private const double MinFloatHeight = 110;
         private const double HitZone = 12;
-        private const int MaxMessages = 50;
+        public const int MaxMessages = 50;
+        public Func<string, string> PlayerColor { get; set; }
 
         // Win32 扩展样式
         private const int GWL_EXSTYLE = -20;
@@ -306,10 +307,11 @@ namespace WarThunderChatTranslator.FloatWindow
                 var segments = BuildSegments(m);
                 items.Add(new FloatMessageItem
                 {
+                    Message = m,
                     Segments = segments,
                     Line = string.Concat(segments.Select(s => s.Text)),
                     OriginalLine = m.Msg,
-                    OriginalVisibility = _showOriginal ? Visibility.Visible : Visibility.Collapsed,
+                    OriginalVisibility = OriginalVisibilityFor(m),
                     RowLineHeight = _rowLineHeight,
                     OriginalLineHeight = _originalLineHeight,
                     RowGap = rowGap,
@@ -388,6 +390,52 @@ namespace WarThunderChatTranslator.FloatWindow
             }
 
             ScheduleFadeOut();
+        }
+
+        private Visibility OriginalVisibilityFor(ChatMessage row) =>
+            _showOriginal && !string.IsNullOrEmpty(row.TranslatedMessage) && row.TranslatedMessage != row.Msg
+                ? Visibility.Visible : Visibility.Collapsed;
+
+        // Only animate the affected row. Never reopen a hidden overlay or reset the scroll position.
+        public void UpdateTranslation(ChatMessage row)
+        {
+            var item = MessageList.Items.OfType<FloatMessageItem>().FirstOrDefault(x => ReferenceEquals(x.Message, row));
+            if (item == null) return;
+            // Keep late translations readable without reopening a hidden or pinned window.
+            if (IsVisible && !_forcedHidden && !_spawnHidden && !_pinned && !_holdVisible)
+            {
+                var until = NowMs() + ToMs(Math.Min(1.5, _displayDuration));
+                if (until > _fadeDeadlineMs)
+                {
+                    _fadeDeadlineMs = until;
+                    if (_fadeRunning) CancelFadeOut();
+                    ScheduleFadeOut();
+                }
+            }
+            var container = MessageList.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
+            void Replace()
+            {
+                var segments = BuildSegments(row);
+                item.Replace(segments, string.Concat(segments.Select(s => s.Text)), OriginalVisibilityFor(row));
+                if (!_userScrolledUp && IsVisible)
+                    Dispatcher.BeginInvoke(new Action(ScrollToBottom), DispatcherPriority.Background);
+            }
+            if (container == null || !IsVisible || !SystemParameters.ClientAreaAnimation)
+            {
+                Replace();
+                return;
+            }
+
+            // Keep the line readable at the changeover, including all outline copies.
+            var dim = new DoubleAnimation(1, 0.42, TimeSpan.FromMilliseconds(75));
+            dim.Completed += (_, _) =>
+            {
+                if (!ReferenceEquals(MessageList.ItemContainerGenerator.ContainerFromItem(item), container)) return;
+                Replace();
+                var reveal = new DoubleAnimation(0.42, 1, TimeSpan.FromMilliseconds(145)) { FillBehavior = FillBehavior.Stop };
+                container.BeginAnimation(UIElement.OpacityProperty, reveal);
+            };
+            container.BeginAnimation(UIElement.OpacityProperty, dim);
         }
 
         /// <summary>取这批消息中最新一条的身份标识（时间为主、ID 次之）；空批返回 -1。</summary>
@@ -509,7 +557,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
         /// <summary>
         /// 拼一行：时间 [频道] 名字: 正文，逐段取色（对齐游戏内聊天）。
-        /// 频道与名字始终用发送方阵营色；正文只有无线电快捷指令跟阵营同色，
+        /// 频道用阵营色，昵称可单独覆盖；正文只有无线电快捷指令跟阵营同色，
         /// 玩家手打的消息正文一律中性色（游戏里那条偏白的 #B6B6B6）；
         /// 正文里的网格坐标再单独拆一段，用「坐标颜色」（游戏里坐标是被单独包了色标签的）。
         /// </summary>
@@ -533,7 +581,8 @@ namespace WarThunderChatTranslator.FloatWindow
             }
 
             string sender = string.IsNullOrEmpty(m.Sender) ? "系统" : m.Sender;
-            segments.Add(MakeSegment($"{sender}: ", senderBrush));
+            var color = PlayerColor?.Invoke(m.Sender);
+            segments.Add(MakeSegment($"{sender}: ", color == null ? senderBrush : MakeBrush(color)));
             AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, bodyBrush);
             return segments;
         }

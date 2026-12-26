@@ -45,9 +45,9 @@
                                         </TextBlock>
                                         <HyperlinkButton
                                             Margin="0,2,0,0"
-                                            Content="发行说明"
+                                            Content="AI 版发行说明与下载"
                                             FontWeight="SemiBold"
-                                            NavigateUri="https://github.com/lyxx999/WarThunderChatTranslator/releases" />
+                                            NavigateUri="{x:Bind ReleasesUri}" />
                                     </StackPanel>
                                 </controls:SettingsCard.Description>
                                 <StackPanel Orientation="Horizontal" Spacing="18">
