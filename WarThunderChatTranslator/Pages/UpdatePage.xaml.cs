@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Windows.ApplicationModel;
 using System.Threading.Tasks;
 using WarThunderChatTranslator.Configurations;
 using WarThunderChatTranslator.Helpers;
@@ -14,7 +13,7 @@ namespace WarThunderChatTranslator.Pages
     public sealed partial class UpdatePage : Page
     {
         private readonly Logger _logger;
-        public string Version { get; } = $"V{Package.Current.Id.Version.Major}.{Package.Current.Id.Version.Minor}.{Package.Current.Id.Version.Build}.{Package.Current.Id.Version.Revision}";
+        public string Version { get; } = $"V{UpdateHelper.CurrentVersion}";
 
         public Uri ReleasesUri => UpdateHelper.ReleasesUri;
 

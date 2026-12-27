@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <Version>1.0.6.34</Version>
     <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>WarThunderChatTranslator</RootNamespace>
@@ -22,7 +23,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
     <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
-    <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
+    <AppxAutoIncrementPackageRevision>False</AppxAutoIncrementPackageRevision>
     <AppxPackageDir>D:\app\WarThunderChatTranslator\Publish\</AppxPackageDir>
     <AppxSymbolPackageEnabled>True</AppxSymbolPackageEnabled>
     <GenerateTestArtifacts>False</GenerateTestArtifacts>
@@ -232,4 +233,12 @@
     <EmbeddedResource Include="TranslationTests.json" LogicalName="TranslationTests.json" />
     <Content Include="Dictionaries\*.json;Dictionaries\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="ValidateTranslatorVersion" BeforeTargets="PrepareForBuild">
+    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest"
+             Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version">
+      <Output TaskParameter="Result" PropertyName="ManifestVersion" />
+    </XmlPeek>
+    <Error Condition="'$(Version)' != '$(ManifestVersion)'"
+           Text="程序版本 $(Version) 与安装包版本 $(ManifestVersion) 不一致。" />
+  </Target>
 </Project>

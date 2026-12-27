@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Windows.ApplicationModel;
 
 namespace WarThunderChatTranslator.Helpers
 {
@@ -26,6 +25,7 @@ namespace WarThunderChatTranslator.Helpers
 
     public static class UpdateHelper
     {
+        public static Version CurrentVersion => typeof(UpdateHelper).Assembly.GetName().Version;
         public const string Repository = "lyxx999/WarThunderChatTranslator";
         public const string ProjectUrl = "https://github.com/" + Repository;
         public static Uri ReleasesUri { get; } = new Uri(ProjectUrl + "/releases");
@@ -71,17 +71,7 @@ namespace WarThunderChatTranslator.Helpers
         private static int CompareVersions(string tagName)
         {
             var remote = ParseVersion(tagName);
-            Version current;
-            try
-            {
-                var v = Package.Current.Id.Version;
-                current = new Version(v.Major, v.Minor, v.Build, v.Revision);
-            }
-            catch
-            {
-                // 非打包运行场景（如调试），跳过比较
-                return 0;
-            }
+            var current = CurrentVersion;
 
             for (int i = 0; i < 4; i++)
             {
