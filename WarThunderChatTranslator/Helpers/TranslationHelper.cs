@@ -17,7 +17,7 @@ namespace WarThunderChatTranslator.Helpers
     public static class TranslationHelper
     {
         static NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        static AggregateTranslator translator;
+        static volatile AggregateTranslator translator;
         static HttpClient client;
         private static readonly Lazy<OfflineLexicon> dictionary = new(() => new OfflineLexicon(
             System.IO.Path.Combine(AppContext.BaseDirectory, "Dictionaries"),
@@ -109,6 +109,11 @@ namespace WarThunderChatTranslator.Helpers
         public static void UpdateTranslator()
         {
             Latest = null;
+            if (!Configured)
+            {
+                translator = null;
+                return;
+            }
             logger.Info($"选择使用{ApplicationConfig.GetSettings("TranslateAPI")}翻译器");
             switch (ApplicationConfig.GetSettings("TranslateAPI"))
             {
@@ -149,7 +154,7 @@ namespace WarThunderChatTranslator.Helpers
         public static async Task<ITranslationResult> TranslateAsync(string text)
         {
             string toLanguage = ApplicationConfig.GetSettings("TargetLanguage");
-            var current = translator;
+            var current = translator ?? throw new InvalidOperationException("请先配置翻译接口。");
             var timer = System.Diagnostics.Stopwatch.StartNew();
             ITranslationResult result;
             try

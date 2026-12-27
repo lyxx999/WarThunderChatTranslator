@@ -19,6 +19,8 @@ namespace WarThunderChatTranslator.Configurations
             localSettings.Values[Key] = Value;
         }
         
+        public static void Remove(string key) => localSettings.Values.Remove(key);
+
         public static string GetSettings(String Key)
         {
             return localSettings.Values[Key] as string;

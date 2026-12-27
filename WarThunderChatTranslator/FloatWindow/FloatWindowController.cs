@@ -296,6 +296,22 @@ namespace WarThunderChatTranslator.FloatWindow
             ApplySpawnGate();
         }
 
+        public void ResetCurrentLayout()
+        {
+            BeginUi(() =>
+            {
+                if (_disposed) return;
+                if (_window == null)
+                {
+                    ApplicationConfig.SaveSettings("FloatWindow_Position", "");
+                    ApplicationConfig.SaveSettings("FloatWindow_Size", "");
+                    return;
+                }
+                _window.RestoreLayout(null, null, 340, 220);
+                OnLayoutChanged(_window.Left, _window.Top, _window.Width, _window.Height);
+            });
+        }
+
         private void OnLayoutChanged(double left, double top, double width, double height)
         {
             string pos = string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##}", left, top);

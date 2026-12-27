@@ -46,6 +46,11 @@ namespace WarThunderChatTranslator.Pages
             ClearModeCombo.SelectionChanged += (s, e) => OnClearModeChanged();
         }
 
+        private void ResetLayout_Click(object sender, RoutedEventArgs e)
+        {
+            FloatWindowController.Instance?.ResetCurrentLayout();
+        }
+
         private void SyncOverlayToggle(bool enabled) => OverlayToggle.IsOn = enabled;
 
         private void Page_Loaded(object sender, RoutedEventArgs e)

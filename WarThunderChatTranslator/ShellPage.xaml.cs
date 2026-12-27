@@ -12,6 +12,16 @@ public sealed partial class ShellPage : Page
         navigationView.SelectedItem = navigationView.MenuItems[0];
     }
 
+    private void ToggleOverlay(Microsoft.UI.Xaml.Input.KeyboardAccelerator sender,
+        Microsoft.UI.Xaml.Input.KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (FloatWindow.FloatWindowController.Instance is { } controller)
+        {
+            controller.SetEnabled(!controller.Enabled);
+            args.Handled = true;
+        }
+    }
+
     private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         var page = (args.SelectedItem as NavigationViewItem)?.Tag as string;

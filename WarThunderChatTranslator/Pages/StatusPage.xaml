@@ -35,7 +35,7 @@
                     <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></labs:SettingsCard.HeaderIcon>
                     <TextBlock x:Name="GameState" Text="正在检测…" />
                 </labs:SettingsCard>
-                <labs:SettingsCard Header="聊天浮窗" Description="与托盘同步。未固定时，新消息出现后自动显示。">
+                <labs:SettingsCard Header="聊天浮窗" Description="设置窗口中按 Ctrl + Shift + F 切换，与托盘同步。">
                     <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></labs:SettingsCard.HeaderIcon>
                     <ToggleSwitch x:Name="Overlay" OnContent="已启用" OffContent="已关闭" AutomationProperties.Name="聊天浮窗" />
                 </labs:SettingsCard>

@@ -31,6 +31,7 @@ namespace WarThunderChatTranslator.Pages
             LoadLanguages();
             UpdateLanguageSupport(selectedAPI);
             LoadCustomAIFields();
+            LoadProfiles();
             Bing_Token.Password = ApplicationConfig.GetSettings("Bing_Token") ?? "";
             _loaded = true;
         }
@@ -75,6 +76,7 @@ namespace WarThunderChatTranslator.Pages
         private void SaveAndRebuildCustomAI()
         {
             if (!_loaded || ApplicationConfig.GetSettings("TranslateAPI") != "CustomAI") return;
+            ProfileStatus.Text = TranslationHelper.Configured ? "当前设置已自动保存" : "请填写 API 地址和模型名称";
             try
             {
                 TranslationHelper.UpdateTranslator();
@@ -113,6 +115,7 @@ namespace WarThunderChatTranslator.Pages
             ApplicationConfig.SaveSettings("TranslateAPI", selectedTag);
             if (selectedTag == "CustomAI" && !CustomAIConfigValid(out string missing))
             {
+                TranslationHelper.UpdateTranslator();
                 ShowToastNotification("自定义AI尚未配置完成", $"请填写{missing}后，再点击一次该选项或测试翻译功能");
                 return;
             }
@@ -165,6 +168,13 @@ namespace WarThunderChatTranslator.Pages
         private void CustomAI_BaseUrl_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (!_loaded) return;
+            if (CustomAI_BaseUrl.Text == ApplicationConfig.GetSettings("CustomAI_BaseUrl")) return;
+            // Never reuse the old provider's key while typing another server address.
+            if (CustomAI_ApiKey.Password.Length > 0)
+            {
+                CustomAI_ApiKey.Password = "";
+                ApplicationConfig.SaveSettings("CustomAI_ApiKey", "");
+            }
             ApplicationConfig.SaveSettings("CustomAI_BaseUrl", ((TextBox)sender).Text);
             SaveAndRebuildCustomAI();
         }

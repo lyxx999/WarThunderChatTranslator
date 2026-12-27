@@ -18,6 +18,7 @@ namespace WarThunderChatTranslator.Pages
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
+            _loaded = false;
             LoadSettings();
             _loaded = true;
         }

@@ -41,6 +41,11 @@
                     </labs:SettingsCard>
                     <labs:SettingsCard
                         MaxWidth="2000"
+                        Header="位置与大小" Description="将当前布局恢复到主屏右上角，保留其他载具单独保存的布局。">
+                        <Button Content="恢复默认布局" Click="ResetLayout_Click" />
+                    </labs:SettingsCard>
+                    <labs:SettingsCard
+                        MaxWidth="2000"
                         Header="浮窗显示时长"
                         Description="最新一条消息出现后，浮窗再显示这么久（秒）然后自动淡出；期间来了更新的消息才重新计时，其他刷新不延长">
                         <Grid>
