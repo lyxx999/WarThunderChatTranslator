@@ -1,4 +1,5 @@
 ﻿using System;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using WarThunderChatTranslator.Helpers;
 
@@ -15,12 +16,20 @@ public sealed partial class ModelDialog : ContentDialog
         id = existing?.Id ?? Guid.NewGuid().ToString("N");
         Title = existing != null ? "编辑模型" : "添加模型";
         PrimaryButtonText = existing == null ? "添加" : "保存";
-        ModelName.Text = existing?.Model ?? "";
+        ModelName.Text = existing?.IsBuiltIn == true ? "" : existing?.Model ?? "";
         Address.Text = existing?.BaseUrl ?? "";
         PathBox.Text = ModelProfile.NormalizePath(existing?.Endpoint);
         Secret.Password = existing?.Key ?? "";
         UseModel.IsOn = existing?.Enabled ?? true;
-        Hint.Text = "支持 OpenAI 兼容接口。只向可信服务发送游戏消息。";
+        ServiceType.SelectionChanged += (_, _) =>
+        {
+            var custom = Provider == "CustomAI";
+            AiFields.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
+            Hint.Text = custom ? "支持 OpenAI 兼容接口。只向可信服务发送游戏消息。"
+                : "无需密钥。轮到此服务时，会将聊天原文发送给该服务，不附带 AI 提示词或词库。";
+        };
+        foreach (ComboBoxItem item in ServiceType.Items)
+            if ((string)item.Tag == (existing?.Provider ?? "CustomAI")) ServiceType.SelectedItem = item;
         Address.TextChanged += (_, _) =>
         {
             if (Secret.Password.Length == 0 || Address.Text.Trim().TrimEnd('/') == existing?.BaseUrl) return;
@@ -29,10 +38,17 @@ public sealed partial class ModelDialog : ContentDialog
         };
     }
 
+    private string Provider => (string)((ComboBoxItem)ServiceType.SelectedItem).Tag;
+
     private void Save_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
         try
         {
+            if (Provider != "CustomAI")
+            {
+                Commit(ModelProfile.BuiltIn(id, Provider, UseModel.IsOn), null);
+                return;
+            }
             var url = Address.Text.Trim().TrimEnd('/');
             var model = ModelName.Text.Trim();
             var path = ModelProfile.NormalizePath(PathBox.Text);

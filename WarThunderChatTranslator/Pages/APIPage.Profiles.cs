@@ -73,13 +73,13 @@ public sealed partial class APIPage
             ModelRows.Children.Add(new WinUICommunity.SettingsCard
             {
                 Header = $"{rank}  ·  {model.Model}",
-                Description = model.BaseUrl + model.Endpoint,
+                Description = model.IsBuiltIn ? "内置翻译服务" : model.BaseUrl + model.Endpoint,
                 Content = actions
             });
         }
         ProfileStatus.Text = active switch
         {
-            0 when models.Count == 0 => "还没有模型。点击「添加模型」配置第一个翻译接口。",
+            0 when models.Count == 0 => "点击「添加模型」，选择自定义 AI、微软、Yandex 或 Google 翻译。",
             0 => "所有模型已关闭，浮窗只显示原文。",
             1 => "已开启 1 个模型。再开启一个即可自动降级。",
             _ => $"已开启 {active} 个模型。单个模型超时 5 秒，失败后跳过 30 秒。"
@@ -112,8 +112,10 @@ public sealed partial class APIPage
     private void SaveModel(Profile profile, string key)
     {
         var models = Profile.Load();
-        if (models.Any(p => p.Id != profile.Id && p.BaseUrl == profile.BaseUrl && p.Model == profile.Model
-            && Profile.NormalizePath(p.Endpoint) == profile.Endpoint && p.Key == key))
+        if (models.Any(p => p.Id != profile.Id && (profile.IsBuiltIn
+            ? p.Provider == profile.Provider
+            : !p.IsBuiltIn && p.BaseUrl == profile.BaseUrl && p.Model == profile.Model
+                && Profile.NormalizePath(p.Endpoint) == profile.Endpoint && p.Key == key)))
             throw new FormatException("该配置已在列表中，可直接编辑或开启。");
         profile.Save(key);
         if (!models.Any(p => p.Id == profile.Id)) Profile.SaveOrder(models.Append(profile));

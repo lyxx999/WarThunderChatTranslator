@@ -9,8 +9,23 @@ namespace WarThunderChatTranslator.Helpers;
 internal sealed record ModelProfile(string Id, string BaseUrl, string Model, string Endpoint, bool Enabled = false)
 {
     private const string ListKey = "AI_ModelOrderV2";
-    [JsonIgnore] public string Label => $"{Model} · {BaseUrl}{Endpoint}";
-    [JsonIgnore] internal string Key => GetSettings("AI_Key_" + Id) ?? "";
+    // Missing Provider in older settings denotes a custom OpenAI-compatible model.
+    public string Provider { get; init; }
+    [JsonIgnore] internal bool IsBuiltIn => Provider != null;
+    [JsonIgnore] public string Label => IsBuiltIn ? Model : $"{Model} · {BaseUrl}{Endpoint}";
+
+    internal static ModelProfile BuiltIn(string id, string provider, bool enabled)
+    {
+        var name = provider switch
+        {
+            "Microsoft" => "微软翻译",
+            "Yandex" => "Yandex 翻译",
+            "Google" => "Google 翻译",
+            _ => throw new ArgumentException("不支持的翻译服务。")
+        };
+        return new ModelProfile(id, "", name, "", enabled) { Provider = provider };
+    }
+    [JsonIgnore] internal string Key => IsBuiltIn ? "" : GetSettings("AI_Key_" + Id) ?? "";
 
     private static IEnumerable<string> Ids(string value) => (value ?? "")
         .Split(',', StringSplitOptions.RemoveEmptyEntries).Where(id => Guid.TryParseExact(id, "N", out _)).Distinct();
@@ -22,7 +37,10 @@ internal sealed record ModelProfile(string Id, string BaseUrl, string Model, str
         try
         {
             var p = JsonConvert.DeserializeObject<ModelProfile>(json);
-            return p?.Id == id && !string.IsNullOrWhiteSpace(p.BaseUrl) && !string.IsNullOrWhiteSpace(p.Model) ? p : null;
+            if (p?.Id != id) return null;
+            if (p.IsBuiltIn)
+                return p.Provider is "Microsoft" or "Yandex" or "Google" ? BuiltIn(id, p.Provider, p.Enabled) : null;
+            return !string.IsNullOrWhiteSpace(p.BaseUrl) && !string.IsNullOrWhiteSpace(p.Model) ? p : null;
         }
         catch (JsonException) { return null; }
     }
@@ -70,7 +88,8 @@ internal sealed record ModelProfile(string Id, string BaseUrl, string Model, str
     internal void Save(string key = null)
     {
         SaveSettings("AI_Profile_" + Id, JsonConvert.SerializeObject(this));
-        if (key != null) SaveSettings("AI_Key_" + Id, key);
+        if (IsBuiltIn) Remove("AI_Key_" + Id);
+        else if (key != null) SaveSettings("AI_Key_" + Id, key);
     }
 
     internal void Delete()

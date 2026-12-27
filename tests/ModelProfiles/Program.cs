@@ -45,6 +45,21 @@ Check(ModelProfile.Load().Count==0, "deleting all survives restart");
 Store.Clear();
 Check(ModelProfile.Load().Count==0, "blank installation");
 
+foreach (var provider in new[] { "Microsoft", "Yandex", "Google" })
+{
+    var builtIn = ModelProfile.BuiltIn(b.Id, provider, true);
+    b.Save("old-key");
+    builtIn.Save();
+    a.Save("first-key");
+    ModelProfile.SaveOrder(new[]{a with { Enabled = true }, builtIn});
+    var restored = ModelProfile.Load();
+    Check(restored.Count == 2 && restored[0].Key == "first-key" && !restored[0].IsBuiltIn &&
+        restored[1] == builtIn && restored[1].Key == "" && !Store.ContainsKey("AI_Key_" + b.Id),
+        provider + " mixed order, no credentials");
+    (builtIn with { Enabled = false }).Save();
+    Check(!ModelProfile.Load()[1].Enabled, provider + " toggle");
+}
+
 namespace WarThunderChatTranslator.Configurations
 {
     internal static class ApplicationConfig

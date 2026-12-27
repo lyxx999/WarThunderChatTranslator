@@ -28,67 +28,38 @@ namespace WarThunderChatTranslator.Helpers
             UpdateHttpClient();
         }
 
+        // GTranslate providers can set BaseAddress and request headers during construction.
+        // Keep a dedicated client per provider, and recreate the pool when proxy settings change.
+        private static readonly Dictionary<(string, bool), Lazy<AggregateTranslator>> builtIns = new();
+
         public static void UpdateHttpClient()
         {
-            string networkProxyMode = ApplicationConfig.GetSettings("NetworkProxyMode");
-            string proxyAddress = ApplicationConfig.GetSettings("ProxyAddress");
-            string proxyAccount = ApplicationConfig.GetSettings("ProxyAccount");
-            string proxyPassword = ApplicationConfig.GetSettings("ProxyPassword");
-
-            switch (networkProxyMode)
-            {
-                case "System":
-                    client = new HttpClient(new HttpClientHandler
-                    {
-                        UseProxy = true
-                    });
-                    logger.Info("更新代理配置，使用系统代理");
-                    break;
-                case "Custom":
-                    try
-                    {
-                        WebProxy webProxy;
-                        if (String.IsNullOrEmpty(proxyAccount) || String.IsNullOrEmpty(proxyPassword))
-                        {
-                            webProxy = new WebProxy(proxyAddress);
-                            logger.Info($"更新代理配置，使用自定义无密码代理 {proxyAddress}");
-                        }
-                        else
-                        {
-                            webProxy = new WebProxy(proxyAddress)
-                            {
-                                Credentials = new NetworkCredential(proxyAccount, proxyPassword)
-                            };
-                            logger.Info($"更新代理配置，使用自定义代理 {proxyAddress} || {proxyAccount} || {proxyPassword}");
-                        }
-                        client = new HttpClient(new HttpClientHandler
-                        {
-                            Proxy = webProxy,
-                            UseProxy = true
-                        });
-                    }
-                    catch (Exception)
-                    {
-                        logger.Info($"用户选择了自定义代理，但配置无效，改为使用系统代理");
-                        client = new HttpClient(new HttpClientHandler
-                        {
-                            UseProxy = true
-                        });
-                        return;
-                    }
-                    break;
-                case "Default":
-                default:
-                    client = new HttpClient(new HttpClientHandler
-                    {
-                        Proxy = null,
-                        UseProxy = false
-                    });
-                    logger.Info("更新代理配置，不使用代理");
-                    break;
-            }
-
+            builtIns.Clear();
+            client = NewClient();
             UpdateTranslator();
+        }
+
+        private static HttpClient NewClient()
+        {
+            var mode = ApplicationConfig.GetSettings("NetworkProxyMode");
+            var handler = new HttpClientHandler { UseProxy = mode is "System" or "Custom" };
+            if (mode == "Custom")
+            {
+                try
+                {
+                    var proxy = new WebProxy(ApplicationConfig.GetSettings("ProxyAddress"));
+                    var account = ApplicationConfig.GetSettings("ProxyAccount");
+                    var password = ApplicationConfig.GetSettings("ProxyPassword");
+                    if (!string.IsNullOrEmpty(account) && !string.IsNullOrEmpty(password))
+                        proxy.Credentials = new NetworkCredential(account, password);
+                    handler.Proxy = proxy;
+                }
+                catch (Exception)
+                {
+                    logger.Warn("代理配置无效，改为使用系统代理");
+                }
+            }
+            return new HttpClient(handler);
         }
 
         internal record RequestStatus(string State, long Milliseconds, DateTime Time);
@@ -105,31 +76,25 @@ namespace WarThunderChatTranslator.Helpers
             Latest = null;
             if (api == "CustomAI")
             {
-                var prompt = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
-                var lexicon = ApplicationConfig.GetSettings("OfflineDictionary") == "off" ? null : Dictionary;
                 var profiles = ModelProfile.Load().Where(p => p.Enabled).ToArray();
                 if (profiles.Length == 0) { ModelLabel = "未启用模型"; return; }
-                if (profiles.Length == 1)
+                var models = profiles.Select((p, i) =>
+                    CreateService(p, profiles.Length == 1 ? 0 : i + 1)).ToArray();
+                ModelLabel = string.Join(" → ", profiles.Select(p => p.Model));
+                if (models.Length == 1)
                 {
-                    var p = profiles[0];
-                    var single = new CustomAITranslator(client, p.BaseUrl, p.Key, p.Model, p.Endpoint, prompt, lexicon);
-                    ModelLabel = p.Model;
-                    translator = (text, language, _) => single.TranslateAsync(text, language, null);
+                    translator = (text, language, _) => models[0](text, language);
                     return;
                 }
 
-                var models = profiles.Select((p, i) => new CustomAITranslator(client, p.BaseUrl,
-                    p.Key, p.Model, p.Endpoint, prompt, lexicon,
-                    timeoutSeconds: 5, priority: i + 1)).ToArray();
                 var fallback = new ModelFallback(models.Length);
-                ModelLabel = string.Join(" → ", profiles.Select(p => p.Model));
                 TranslateRequest route = null;
                 route = (text, language, probe) => fallback.RunAsync(async i =>
                 {
                     // A configuration change must not send outstanding messages to a removed backup.
                     if (route != translator) throw new ModelsUnavailableException();
-                    var response = await models[i].TranslateAsync(text, language, null);
-                    if (TargetScriptMissing(text, response.Translation, language))
+                    var response = await models[i](text, language);
+                    if (string.IsNullOrWhiteSpace(response.Translation) || TargetScriptMissing(text, response.Translation, language))
                         throw new InvalidOperationException("译文语种与目标语言不符。");
                     return response;
                 }, probe);
@@ -137,17 +102,71 @@ namespace WarThunderChatTranslator.Helpers
                 return;
             }
 
-            ITranslator service = api switch
+            var service = BuiltIn(api, false).Value;
+            translator = async (text, language, _) => await service.TranslateAsync(text, language);
+        }
+
+        private static Lazy<AggregateTranslator> BuiltIn(string provider, bool chained)
+        {
+            if (!builtIns.TryGetValue((provider, chained), out var service))
             {
-                "Microsoft" => new MicrosoftTranslator(client),
-                "Yandex" => new YandexTranslator(client),
-                "Bing" => new BingTranslator(client),
-                "Google" => new GoogleTranslator2(client),
-                _ => null
+                service = new Lazy<AggregateTranslator>(() => CreateBuiltIn(provider, chained));
+                builtIns.Add((provider, chained), service);
+            }
+            return service;
+        }
+
+        private static AggregateTranslator CreateBuiltIn(string provider, bool chained)
+        {
+            var http = NewClient();
+            if (chained) http.Timeout = TimeSpan.FromSeconds(5);
+            ITranslator service = provider switch
+            {
+                "Microsoft" => new MicrosoftTranslator(http),
+                "Yandex" => new YandexTranslator(http),
+                "Bing" => new BingTranslator(http),
+                "Google" => new GoogleTranslator2(http),
+                _ => throw new ArgumentException("不支持的翻译服务。")
             };
-            if (service == null) return;
-            var aggregate = new AggregateTranslator(new ITranslator[] { service });
-            translator = async (text, language, _) => await aggregate.TranslateAsync(text, language);
+            return new AggregateTranslator(new[] { service });
+        }
+
+        private static Func<string, string, Task<ITranslationResult>> CreateService(ModelProfile profile, int priority)
+        {
+            if (!profile.IsBuiltIn)
+            {
+                var ai = new CustomAITranslator(client, profile.BaseUrl, profile.Key, profile.Model, profile.Endpoint,
+                    ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "",
+                    ApplicationConfig.GetSettings("OfflineDictionary") == "off" ? null : Dictionary,
+                    timeoutSeconds: priority == 0 ? 15 : 5, priority: priority);
+                return (text, language) => ai.TranslateAsync(text, language, null);
+            }
+
+            // Initialize only if the request reaches this provider. No AI settings go to built-in services.
+            var service = BuiltIn(profile.Provider, priority > 0);
+            var label = priority == 0 ? profile.Model : $"#{priority} {profile.Model}";
+            return async (text, language) =>
+            {
+                var request = service.Value.TranslateAsync(text, language);
+                ITranslationResult result = priority == 0 ? await request
+                    : await request.WaitAsync(TimeSpan.FromSeconds(5));
+                return new ServiceResult(result, label);
+            };
+        }
+
+        private sealed class ServiceResult : ITranslationResult
+        {
+            private readonly ITranslationResult result;
+            public string Service { get; }
+            public string Source => result.Source;
+            public string Translation => result.Translation;
+            public ILanguage SourceLanguage => result.SourceLanguage;
+            public ILanguage TargetLanguage => result.TargetLanguage;
+            internal ServiceResult(ITranslationResult result, string service)
+            {
+                this.result = result;
+                Service = service;
+            }
         }
 
         public static async Task<ITranslationResult> TranslateAsync(string text, bool probe = false)

@@ -37,7 +37,7 @@
                         <StackPanel Spacing="4">
                             <labs:SettingsCard
                                 MaxWidth="2000"
-                                Description="选择翻译器使用的翻译提供方"
+                                Description="需要多个翻译服务依次接替时，选择「自定义 AI / 多服务降级」。"
                                 Header="翻译接口">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8c1;" />
@@ -47,7 +47,7 @@
                                     <ComboBoxItem Tag="Yandex">Yandex</ComboBoxItem>
                                     <ComboBoxItem x:Name="Bing_Selection" Tag="Bing" IsEnabled="false">Bing（需要Token）</ComboBoxItem>
                                     <ComboBoxItem Tag="Google">Google（需要网络环境）</ComboBoxItem>
-                                    <ComboBoxItem x:Name="CustomAI_Selection" Tag="CustomAI">自定义AI（OpenAI兼容接口）</ComboBoxItem>
+                                    <ComboBoxItem x:Name="CustomAI_Selection" Tag="CustomAI">自定义 AI / 多服务降级</ComboBoxItem>
                                 </ComboBox>
                             </labs:SettingsCard>
                             <labs:SettingsCard
@@ -84,12 +84,12 @@
                                         </StackPanel>
                                     </Button>
                                 </Grid>
-                                <TextBlock Text="从上到下依次尝试已开启的模型。翻译失败时，同一条消息会自动发给下一个模型。"
+                                <TextBlock Text="可混排 AI、微软、Yandex 和 Google 翻译。从上到下尝试已开启的服务，失败后自动切换。"
                                            TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" />
                                 <StackPanel x:Name="ModelRows" Spacing="6" />
                                 <TextBlock x:Name="ProfileStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
-                            <labs:SettingsExpander Header="高级设置" Description="所有模型共用的系统提示词"
+                            <labs:SettingsExpander Header="高级设置" Description="仅自定义 AI 使用系统提示词"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsExpander.Items>
                                     <labs:SettingsCard

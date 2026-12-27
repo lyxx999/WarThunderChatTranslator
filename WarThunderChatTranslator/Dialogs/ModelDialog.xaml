@@ -5,12 +5,20 @@
     CloseButtonText="取消" DefaultButton="Primary" PrimaryButtonClick="Save_Click">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="12" Padding="0,2,12,2">
-            <TextBox x:Name="ModelName" Header="模型名称" PlaceholderText="服务端使用的模型 ID" />
-            <TextBox x:Name="Address" Header="API 地址" PlaceholderText="http://localhost:11434/v1"
-                     TextWrapping="Wrap" MaxHeight="108" />
-            <PasswordBox x:Name="Secret" Header="API 密钥" PasswordRevealMode="Peek"
-                         PlaceholderText="本地模型可留空" />
-            <TextBox x:Name="PathBox" Header="接口路径" PlaceholderText="/chat/completions" TextWrapping="Wrap" />
+            <ComboBox x:Name="ServiceType" Header="翻译服务" HorizontalAlignment="Stretch">
+                <ComboBoxItem Tag="CustomAI" Content="自定义 AI（OpenAI 兼容）" />
+                <ComboBoxItem Tag="Microsoft" Content="微软翻译" />
+                <ComboBoxItem Tag="Yandex" Content="Yandex 翻译" />
+                <ComboBoxItem Tag="Google" Content="Google 翻译" />
+            </ComboBox>
+            <StackPanel x:Name="AiFields" Spacing="12">
+                <TextBox x:Name="ModelName" Header="模型名称" PlaceholderText="服务端使用的模型 ID" />
+                <TextBox x:Name="Address" Header="API 地址" PlaceholderText="http://localhost:11434/v1"
+                         TextWrapping="Wrap" MaxHeight="108" />
+                <PasswordBox x:Name="Secret" Header="API 密钥" PasswordRevealMode="Peek"
+                             PlaceholderText="本地模型可留空" />
+                <TextBox x:Name="PathBox" Header="接口路径" PlaceholderText="/chat/completions" TextWrapping="Wrap" />
+            </StackPanel>
             <ToggleSwitch x:Name="UseModel" Header="参与翻译" OnContent="已开启" OffContent="已关闭" />
             <TextBlock x:Name="Hint" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
