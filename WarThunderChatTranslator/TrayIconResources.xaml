@@ -26,7 +26,7 @@
         Label="浮窗" />
     <tb:TaskbarIcon
         x:Key="TrayIcon"
-        ContextMenuMode="SecondWindow"
+        ContextMenuMode="PopupMenu"
         DoubleClickCommand="{StaticResource ShowHideWindowCommand}"
         IconSource="favicon.ico"
         NoLeftClickDelay="True"
@@ -34,10 +34,10 @@
         Visibility="Visible">
         <tb:TaskbarIcon.ContextFlyout>
             <MenuFlyout>
-                <MenuFlyoutItem Command="{StaticResource FloatWindowCommand}" Tag="FloatWindow" />
-                <MenuFlyoutItem Command="{StaticResource ShowHideWindowCommand}" />
+                <ToggleMenuFlyoutItem Text="浮窗" Command="{StaticResource FloatWindowCommand}" Tag="FloatWindow" />
+                <MenuFlyoutItem Text="设置" Command="{StaticResource ShowHideWindowCommand}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Command="{StaticResource ExitApplicationCommand}" />
+                <MenuFlyoutItem Text="退出" Command="{StaticResource ExitApplicationCommand}" />
             </MenuFlyout>
         </tb:TaskbarIcon.ContextFlyout>
     </tb:TaskbarIcon>

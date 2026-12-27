@@ -189,21 +189,13 @@ namespace WarThunderChatTranslator
 
         private void UpdateFloatWindowMenuItem(bool isOn)
         {
-            if (TrayIcon?.ContextFlyout is Microsoft.UI.Xaml.Controls.MenuFlyout flyout)
+            if (TrayIcon?.ContextFlyout is not Microsoft.UI.Xaml.Controls.MenuFlyout menu) return;
+            foreach (var item in menu.Items)
             {
-                foreach (var item in flyout.Items)
+                if (item is Microsoft.UI.Xaml.Controls.ToggleMenuFlyoutItem { Tag: "FloatWindow" } toggle)
                 {
-                    if (item is Microsoft.UI.Xaml.Controls.MenuFlyoutItem mfi && Equals(mfi.Tag, "FloatWindow"))
-                    {
-                        // WinUI 的 MenuFlyoutItem 没有 IsChecked：用图标切换表示状态
-                        mfi.Icon = isOn
-                            ? new Microsoft.UI.Xaml.Controls.FontIcon
-                            {
-                                Glyph = "\uE73E", // Segoe Fluent Icons: CheckMark
-                                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets")
-                            }
-                            : new Microsoft.UI.Xaml.Controls.SymbolIcon { Symbol = Microsoft.UI.Xaml.Controls.Symbol.View };
-                    }
+                    toggle.IsChecked = isOn;
+                    break;
                 }
             }
         }
