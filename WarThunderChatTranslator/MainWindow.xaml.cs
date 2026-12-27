@@ -37,7 +37,11 @@ namespace WarThunderChatTranslator
             WindowId windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
             AppWindow appWindow = AppWindow.GetFromWindowId(windowId);
             appWindow.SetIcon("favicon.ico");
-            appWindow.Resize(new Windows.Graphics.SizeInt32(1400, 800));
+            var area = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Nearest).WorkArea;
+            var scale = Root.XamlRoot?.RasterizationScale ?? 1;
+            appWindow.Resize(new Windows.Graphics.SizeInt32(
+                Math.Min((int)(1160 * scale), (int)(area.Width * 0.95)),
+                Math.Min((int)(820 * scale), (int)(area.Height * 0.94))));
             _presenter = appWindow.Presenter as OverlappedPresenter;
             _presenter.IsAlwaysOnTop = true;
 

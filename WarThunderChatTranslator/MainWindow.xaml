@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
         <wuc:TitleBar
             x:Name="appTitleBar"
-            Title="战争雷霆聊天翻译器设置界面"
+            Title="战争雷霆聊天翻译器 AI 版"
             Height="40"
             VerticalAlignment="Top"
             IsBackButtonVisible="False"
@@ -28,6 +28,6 @@
                 <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///favicon.ico" />
             </wuc:TitleBar.Icon>
         </wuc:TitleBar>
-        <local:ShellPage Grid.Row="2" />
+        <local:ShellPage Grid.Row="1" />
     </Grid>
 </Window>

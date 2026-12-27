@@ -270,8 +270,8 @@ namespace WarThunderChatTranslator
             if (appWindow is not null && displayArea is not null)
             {
                 var CenteredPosition = appWindow.Position;
-                CenteredPosition.X = (displayArea.WorkArea.Width - appWindow.Size.Width) / 2;
-                CenteredPosition.Y = (displayArea.WorkArea.Height - appWindow.Size.Height) / 2;
+                CenteredPosition.X = displayArea.WorkArea.X + (displayArea.WorkArea.Width - appWindow.Size.Width) / 2;
+                CenteredPosition.Y = displayArea.WorkArea.Y + (displayArea.WorkArea.Height - appWindow.Size.Height) / 2;
                 appWindow.Move(CenteredPosition);
             }
         }

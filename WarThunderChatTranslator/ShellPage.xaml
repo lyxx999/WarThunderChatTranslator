@@ -13,96 +13,50 @@
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
             IsTitleBarAutoPaddingEnabled="False"
-            OpenPaneLength="240">
+            OpenPaneLength="214" ExpandedModeThresholdWidth="880">
 
             <NavigationView.Resources>
                 <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">24</x:Double>
             </NavigationView.Resources>
 
             <NavigationView.MenuItems>
-
-                <NavigationViewItem
-                    Margin="0,0,12,0"
-                    helpers:NavigationHelperEx.NavigateTo="APIPage"
-                    Content="翻译API"
-                    IsSelected="True">
-                    <NavigationViewItem.Icon>
-                        <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/API.ico" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="StatusPage" Content="运行状态" IsSelected="True">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-
-                <NavigationViewItem
-                    Margin="0,0,12,0"
-                    helpers:NavigationHelperEx.NavigateTo="NetworkPage"
-                    Content="网络">
-                    <NavigationViewItem.Icon>
-                        <BitmapIcon
-                            MinWidth="60"
-                            MinHeight="60"
-                            ShowAsMonochrome="False"
-                            UriSource="ms-appx:///Assets/FluentIcons/Network.png" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItemHeader Content="翻译" />
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="APIPage" Content="翻译接口">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-
-                <NavigationViewItem Margin="0,0,12,0" Content="外观">
-                    <NavigationViewItem.Icon>
-                        <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/Windows.ico" />
-                    </NavigationViewItem.Icon>
-                    <NavigationViewItem.MenuItems>
-                        <NavigationViewItem
-                            Margin="0,0,12,0"
-                            helpers:NavigationHelperEx.NavigateTo="FontPage"
-                            Content="字体和样式">
-                            <NavigationViewItem.Icon>
-                                <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/Font.ico" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-
-                        <NavigationViewItem
-                            Margin="0,0,12,0"
-                            helpers:NavigationHelperEx.NavigateTo="ThemePage"
-                            Content="程序主题">
-                            <NavigationViewItem.Icon>
-                                <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/Theme.ico" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-
-                        <NavigationViewItem
-                            Margin="0,0,12,0"
-                            helpers:NavigationHelperEx.NavigateTo="InteractPage"
-                            Content="互动和操作">
-                            <NavigationViewItem.Icon>
-                                <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/Interact.ico" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-
-                        <NavigationViewItem
-                            Margin="0,0,12,0"
-                            helpers:NavigationHelperEx.NavigateTo="LocationPage"
-                            Content="浮窗设置">
-                            <NavigationViewItem.Icon>
-                                <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/Size.ico" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                    </NavigationViewItem.MenuItems>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="DictionaryPage" Content="离线词库">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE82D;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-
-                <NavigationViewItem
-                    Margin="0,0,12,0"
-                    helpers:NavigationHelperEx.NavigateTo="UpdatePage"
-                    Content="翻译器更新">
-                    <NavigationViewItem.Icon>
-                        <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/Update.png" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="TestPage" Content="翻译测试">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D5;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-
+                <NavigationViewItemHeader Content="浮窗" />
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="LocationPage" Content="浮窗设置">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE740;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="FontPage" Content="字体和样式">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8D2;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="InteractPage" Content="互动和操作">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemHeader Content="系统" />
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="NetworkPage" Content="网络代理">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="ThemePage" Content="程序主题">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE790;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="UpdatePage" Content="检查更新">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
-
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="AboutPage" Content="关于">
-                    <NavigationViewItem.Icon>
-                        <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/FluentIcons/About.ico" />
-                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 

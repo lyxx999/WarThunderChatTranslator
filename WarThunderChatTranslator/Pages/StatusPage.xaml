@@ -1,0 +1,56 @@
+﻿<!--  Copyright (c) Microsoft Corporation and Contributors.  -->
+<!--  Licensed under the MIT License.  -->
+
+<Page
+    x:Class="WarThunderChatTranslator.Pages.StatusPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:WarThunderChatTranslator.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:labs="using:WinUICommunity"
+    xmlns:local="using:WarThunderChatTranslator.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="Transparent"
+    Loaded="Page_Loaded" Unloaded="Page_Unloaded"
+    mc:Ignorable="d">
+    <Grid Padding="20,0,0,0" RowSpacing="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock
+            x:Name="Header"
+            Margin="0,44,0,0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            AutomationProperties.HeadingLevel="1"
+            Style="{StaticResource TitleTextBlockStyle}"
+            Text="运行状态" />
+
+        <ScrollViewer Grid.Row="1" Padding="0,0,20,24">
+            <StackPanel Spacing="6">
+                <TextBlock Text="游戏与浮窗" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+                <labs:SettingsCard Header="战争雷霆" Description="本机游戏接口 · 8111">
+                    <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></labs:SettingsCard.HeaderIcon>
+                    <TextBlock x:Name="GameState" Text="正在检测…" />
+                </labs:SettingsCard>
+                <labs:SettingsCard Header="聊天浮窗" Description="与托盘同步。未固定时，新消息出现后自动显示。">
+                    <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></labs:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="Overlay" OnContent="已启用" OffContent="已关闭" AutomationProperties.Name="聊天浮窗" />
+                </labs:SettingsCard>
+                <TextBlock Text="翻译服务" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,18,0,4" />
+                <labs:SettingsCard x:Name="Service" Header="当前接口">
+                    <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></labs:SettingsCard.HeaderIcon>
+                    <Button x:Name="Probe" Click="Probe_Click" Content="测试连接"
+                            ToolTipService.ToolTip="向当前接口发送一条预制消息，会消耗一次翻译请求" />
+                </labs:SettingsCard>
+                <labs:SettingsCard Header="最近一次翻译" Description="显示真实请求耗时，不含本地过滤的消息。">
+                    <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9D9;" /></labs:SettingsCard.HeaderIcon>
+                    <TextBlock x:Name="LastRequest" TextWrapping="Wrap" />
+                </labs:SettingsCard>
+                <TextBlock x:Name="Feedback" TextWrapping="Wrap" IsTextSelectionEnabled="True" Margin="12,6" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

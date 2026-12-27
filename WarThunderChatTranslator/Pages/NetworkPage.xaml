@@ -99,13 +99,12 @@
                                     InputScope="Number"
                                     PlaceholderText="代理账户名"
                                     TextChanged="ProxyAccount_TextChanged" />
-                                <TextBox
+                                <PasswordBox PasswordRevealMode="Peek"
                                     x:Name="ProxyPassword"
                                     Margin="20,0,0,0"
                                     Header="密码（选填）"
-                                    InputScope="Number"
                                     PlaceholderText="代理密码"
-                                    TextChanged="ProxyPassword_TextChanged" />
+                                    PasswordChanged="ProxyPassword_TextChanged" />
                             </StackPanel>
                         </StackPanel>
                     </ContentPresenter.Content>

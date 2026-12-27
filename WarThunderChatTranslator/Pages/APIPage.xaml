@@ -26,7 +26,7 @@
             VerticalAlignment="Stretch"
             AutomationProperties.HeadingLevel="1"
             Style="{StaticResource TitleTextBlockStyle}"
-            Text="翻译器API" />
+            Text="翻译接口" />
 
         <ScrollViewer Grid.Row="1">
             <StackPanel Padding="0,0,20,24" Spacing="8">
@@ -34,11 +34,11 @@
                     x:Name="ModuleContentPresenter"
                     Margin="0,0,0,0">
                     <ContentPresenter.Content>
-                        <StackPanel x:Name="ApiSettings">
+                        <StackPanel Spacing="4">
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="选择翻译器使用的翻译提供方"
-                                Header="翻译器API">
+                                Header="翻译接口">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8c1;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -53,7 +53,7 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="翻译器将会把聊天内容翻译成下面的语言"
-                                Header="翻译器目标语言">
+                                Header="目标语言">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xf2b7;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -62,17 +62,17 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="输入Bing翻译器所需Token"
-                                Header="翻译器API Token"
+                                Header="Bing Token"
                                 Visibility="{Binding IsSelected, ElementName=Bing_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#x0e928;" />
                                 </labs:SettingsCard.HeaderIcon>
-                                <TextBox x:Name="Bing_Token" TextChanged="Bing_Token_TextChanged" />
+                                <PasswordBox PasswordRevealMode="Peek" x:Name="Bing_Token" PasswordChanged="Bing_Token_TextChanged" />
                             </labs:SettingsCard>
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="OpenAI兼容接口的Base URL，例如 https://api.openai.com/v1 ，本地服务如 http://localhost:11434/v1 （Ollama）"
-                                Header="自定义AI · API地址"
+                                Header="API地址"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8c1;" />
@@ -85,20 +85,20 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="接口的API Key，本地服务（如Ollama）可留空"
-                                Header="自定义AI · API密钥"
+                                Header="API密钥"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#x0e928;" />
                                 </labs:SettingsCard.HeaderIcon>
-                                <TextBox
+                                <PasswordBox PasswordRevealMode="Peek"
                                     x:Name="CustomAI_ApiKey"
                                     PlaceholderText="sk-...（可留空）"
-                                    TextChanged="CustomAI_ApiKey_TextChanged" />
+                                    PasswordChanged="CustomAI_ApiKey_TextChanged" />
                             </labs:SettingsCard>
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="模型名称，例如 gpt-4o-mini、deepseek-chat、qwen2.5"
-                                Header="自定义AI · 模型"
+                                Header="模型"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8f1;" />
@@ -111,7 +111,7 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="聊天补全接口路径，OpenAI兼容服务一般为 /chat/completions"
-                                Header="自定义AI · 接口路径"
+                                Header="接口路径"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe774;" />
@@ -124,7 +124,7 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Description="可选。提示词中的 {language} 会被替换为目标语言；留空使用默认提示词"
-                                Header="自定义AI · 系统提示词"
+                                Header="系统提示词"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xf2b7;" />
@@ -137,41 +137,9 @@
                                     TextChanged="CustomAI_SystemPrompt_TextChanged"
                                     TextWrapping="Wrap" />
                             </labs:SettingsCard>
-                            <labs:SettingsCard
-                                Header="离线词库 · 简体中文"
-                                ContentAlignment="Vertical"
-                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE82D;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <StackPanel Spacing="8">
-                                    <ToggleSwitch x:Name="DictionaryEnabled" OnContent="已开启" OffContent="已关闭" Toggled="Dictionary_Toggled" />
-                                    <TextBlock Text="仅将命中的词义附加给当前 AI 服务。只导入可信 JSON 文件。" TextWrapping="Wrap" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="导入 JSON" Click="ImportDictionary_Click" />
-                                        <Button Content="打开目录" Click="OpenDictionary_Click" />
-                                        <Button Content="重新加载" Click="ReloadDictionary_Click" />
-                                    </StackPanel>
-                                    <TextBlock x:Name="DictionaryStatus" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" />
-                                </StackPanel>
-                            </labs:SettingsCard>
                         </StackPanel>
                     </ContentPresenter.Content>
                 </ContentPresenter>
-                <labs:SettingsCard Header="预制翻译测试" Description="按顺序调用当前接口，逐条对照参考要点。">
-                    <labs:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xf87b;" />
-                    </labs:SettingsCard.HeaderIcon>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ComboBox x:Name="TestSuite" AutomationProperties.Name="测试语料" />
-                        <Button x:Name="RunTests" Click="RunTests_Click" Content="开始测试" />
-                    </StackPanel>
-                </labs:SettingsCard>
-                <TextBlock x:Name="TestStatus" TextWrapping="Wrap" Visibility="Collapsed" />
-                <ScrollViewer x:Name="TestScroll" MaxHeight="380" Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="TestRows" Spacing="6" />
-                </ScrollViewer>
             </StackPanel>
         </ScrollViewer>
     </Grid>

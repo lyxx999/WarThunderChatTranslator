@@ -99,8 +99,16 @@ namespace WarThunderChatTranslator.Helpers
             UpdateTranslator();
         }
 
+        internal record RequestStatus(string State, long Milliseconds, DateTime Time);
+        internal static volatile RequestStatus Latest;
+
+        public static bool Configured => ApplicationConfig.GetSettings("TranslateAPI") != "CustomAI"
+            || (!string.IsNullOrWhiteSpace(ApplicationConfig.GetSettings("CustomAI_BaseUrl"))
+                && !string.IsNullOrWhiteSpace(ApplicationConfig.GetSettings("CustomAI_Model")));
+
         public static void UpdateTranslator()
         {
+            Latest = null;
             logger.Info($"选择使用{ApplicationConfig.GetSettings("TranslateAPI")}翻译器");
             switch (ApplicationConfig.GetSettings("TranslateAPI"))
             {
@@ -141,9 +149,24 @@ namespace WarThunderChatTranslator.Helpers
         public static async Task<ITranslationResult> TranslateAsync(string text)
         {
             string toLanguage = ApplicationConfig.GetSettings("TargetLanguage");
-            var result = await translator.TranslateAsync(text, toLanguage);
+            var current = translator;
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            ITranslationResult result;
+            try
+            {
+                result = await current.TranslateAsync(text, toLanguage);
+            }
+            catch
+            {
+                if (current == translator) Latest = new("请求失败", timer.ElapsedMilliseconds, DateTime.Now);
+                throw;
+            }
 
-            if (TargetScriptMissing(text, result.Translation, toLanguage))
+            bool fallback = TargetScriptMissing(text, result.Translation, toLanguage);
+            if (current == translator)
+                Latest = new(fallback ? "原文回退" : "请求成功", timer.ElapsedMilliseconds, DateTime.Now);
+
+            if (fallback)
             {
                 logger.Warn($"译文语种与目标语言({toLanguage})不符，回退原文：{text} => {result.Translation}");
                 return new PassthroughResult(text);

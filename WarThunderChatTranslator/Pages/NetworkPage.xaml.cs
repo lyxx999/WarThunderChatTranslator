@@ -35,7 +35,7 @@ namespace WarThunderChatTranslator.Pages
 
             ProxyAddress.Text = ApplicationConfig.GetSettings("ProxyAddress");
             ProxyAccount.Text = ApplicationConfig.GetSettings("ProxyAccount");
-            ProxyPassword.Text = ApplicationConfig.GetSettings("ProxyPassword");
+            ProxyPassword.Password = ApplicationConfig.GetSettings("ProxyPassword");
         }
 
         private void RadioButton_Checked(object sender, RoutedEventArgs e)
@@ -71,11 +71,11 @@ namespace WarThunderChatTranslator.Pages
             UpdateHttpClientWithUriValidation();
         }
 
-        private void ProxyPassword_TextChanged(object sender, TextChangedEventArgs e)
+        private void ProxyPassword_TextChanged(object sender, RoutedEventArgs e)
         {
             if (!_loaded) return;
 
-            ApplicationConfig.SaveSettings("ProxyPassword", ((TextBox)sender).Text);
+            ApplicationConfig.SaveSettings("ProxyPassword", ((PasswordBox)sender).Password);
             UpdateHttpClientWithUriValidation();
         }
 
