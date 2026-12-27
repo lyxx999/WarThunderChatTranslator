@@ -8,7 +8,7 @@ using WarThunderChatTranslator.Entities;
 
 namespace WarThunderChatTranslator.Helpers
 {
-    // Shared by the overlay and dashboard. Raw text is always usable, even offline.
+    // Raw text is always usable, even offline.
     internal sealed class LiveTranslations
     {
         private readonly record struct Key(int Id, int Time, string Sender, string Text, string Language);

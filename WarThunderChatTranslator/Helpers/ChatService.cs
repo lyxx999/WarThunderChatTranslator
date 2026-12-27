@@ -12,7 +12,7 @@ namespace WarThunderChatTranslator.Helpers
 {
     /// <summary>
     /// 游戏消息共享管道：从游戏本地端口 8111 拉取、剥离颜色标签、翻译（带去重缓存）。
-    /// 浏览器面板的 /gamechat 接口与浮窗内置轮询共用；同一条消息复用进行中的请求和结果。
+    /// 同一条消息复用进行中的请求和结果。
     /// </summary>
     public static class ChatService
     {
@@ -85,21 +85,6 @@ namespace WarThunderChatTranslator.Helpers
                 message.TranslatedMessage = null;
             }
             return chatMessages;
-        }
-
-        public static async Task<List<ChatMessage>> FetchAndTranslateAsync(int lastId, bool preview)
-        {
-            var messages = await FetchRawAsync(lastId);
-            if (messages == null) return null;
-            var tasks = messages.Select(Translate).ToArray();
-            if (!preview) await Task.WhenAll(tasks);
-            for (int i = 0; i < messages.Count; i++)
-            {
-                var m = messages[i];
-                m.TranslatedMessage = tasks[i].IsCompletedSuccessfully ? tasks[i].Result : m.Msg;
-                m.PrettyMessage = $"{m.Sender}: {m.TranslatedMessage}";
-            }
-            return messages;
         }
 
         public static void ClearTranslationCache() => Live.Reset();

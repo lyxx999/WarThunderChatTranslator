@@ -24,6 +24,12 @@ namespace WarThunderChatTranslator.Pages
         public LocationPage()
         {
             this.InitializeComponent();
+            OverlayToggle.Toggled += (_, _) => FloatWindowController.Instance?.SetEnabled(OverlayToggle.IsOn);
+            Unloaded += (_, _) =>
+            {
+                if (FloatWindowController.Instance is { } controller)
+                    controller.EnabledChanged -= SyncOverlayToggle;
+            };
 
             // 用 lambda 接线，避免显式引用事件参数类型（WinAppSDK 1.5 中
             // RangeBase 位于 Primitives 命名空间、Toggled 参数类型不便引用）
@@ -40,8 +46,17 @@ namespace WarThunderChatTranslator.Pages
             ClearModeCombo.SelectionChanged += (s, e) => OnClearModeChanged();
         }
 
+        private void SyncOverlayToggle(bool enabled) => OverlayToggle.IsOn = enabled;
+
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
+            var controller = FloatWindowController.Instance;
+            OverlayToggle.IsEnabled = controller != null;
+            if (controller != null)
+            {
+                SyncOverlayToggle(controller.Enabled);
+                controller.EnabledChanged += SyncOverlayToggle;
+            }
             DurationSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_DisplayDuration"), 3);
             FadeSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_FadeSpeed"), 0.5);
             OpacitySlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 20);

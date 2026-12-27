@@ -191,7 +191,7 @@ namespace WarThunderChatTranslator.FloatWindow
                 }
             }
 
-            // 文字样式与浏览器面板共用同一个设置项（CSS 字面量）
+            // 文字样式沿用 CSS 字重名称
             TextElement.SetFontWeight(ContentGrid, ParseFontWeight(fontStyle));
 
             // 行间距：0 = 上下两排字刚好贴在一起
@@ -223,7 +223,7 @@ namespace WarThunderChatTranslator.FloatWindow
             }
         }
 
-        /// <summary>设置里的文字样式（与面板 CSS 同一套字面量）映射到 WPF 字重。</summary>
+        /// <summary>设置里的文字样式映射到 WPF 字重。</summary>
         private static FontWeight ParseFontWeight(string style)
         {
             switch ((style ?? string.Empty).Trim().ToLowerInvariant())

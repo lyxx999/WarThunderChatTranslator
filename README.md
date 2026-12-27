@@ -23,7 +23,7 @@
 1. 到本仓库 [Releases](https://github.com/lyxx999/WarThunderChatTranslator/releases) 下载 `WarThunderChatTranslator-AI-<版本号>.zip`
 2. 解压后双击「安装.bat」→ 确认 UAC → 等待"安装成功"
    （脚本会把包内 `wct-sign.cer` 导入本机「受信任的人」证书存储，这是 Windows 安装非商店签名包的正常步骤，只影响本机对这个包的信任）
-3. 开始菜单搜索「战争雷霆聊天翻译器」启动，然后进游戏
+3. 启动翻译器，右键托盘图标勾选「浮窗」，或在「浮窗设置」中打开「启用聊天浮窗」，然后进游戏。
 
 - **系统要求**：Windows 10 1903+ / Windows 11，64 位
 - 自包含 MSIX，Windows App SDK 运行时已打进包里，不需要额外装运行库
@@ -66,13 +66,11 @@
 ### 其他
 
 - 网络代理设置（地址/账号/密码）
-- 主题与背景自定义
-- 浏览器面板（上游的 WebUI）保留，与浮窗相互独立、可同时使用
+- 程序主题可选浅色、深色或跟随系统
 - 托盘图标常驻
 
 ## Todos
 
-- [x] 重构至翻译界面 WebUI
 - [x] 支持目标语言切换
 - [x] 提高代码复用性，减少重复
 - [x] 实现网络代理设置
@@ -85,7 +83,7 @@
 ## 给开发者
 
 - 解决方案 `WarThunderChatTranslator.sln`，VS 2022 / x64 / Release
-  - `WarThunderChatTranslator`：主程序，WinUI 3 + Windows App SDK 1.5（设置页、托盘、本地 HTTP 服务与浏览器面板）
+  - `WarThunderChatTranslator`：主程序，WinUI 3 + Windows App SDK 1.5（设置页、托盘、浮窗控制和游戏聊天读取）
   - `WarThunderChatTranslator.Float`：浮窗，WPF 类库，被主程序 `ProjectReference` 引用
     （为什么浮窗不用 WinUI 实现，见 [`docs/adr/0001-float-window-wpf.md`](docs/adr/0001-float-window-wpf.md)）
 - 配置读写统一走 `ApplicationConfig`（key/value），默认值集中在 `App.InitializeDefaultSettings`
@@ -129,7 +127,7 @@
 
 ### 实时原文与玩家颜色
 
-浮窗收到新聊天后先显示原文，翻译完成的行独立渐变更新。打开「显示原文」时，译文下方保留原文，内容相同只显示一行。简体中文目标下，纯中文、纯数字、坐标和表情等消息直接显示。混合语言和外语指令仍可翻译。并发上限为 2，失败后重试一次，仍失败则保留原文。浏览器面板使用 `/gamechat?preview=1` 请求即时快照。
+浮窗收到新聊天后先显示原文，翻译完成的行独立渐变更新。打开「显示原文」时，译文下方保留原文，内容相同只显示一行。简体中文目标下，纯中文、纯数字、坐标和表情等消息直接显示。混合语言和外语指令仍可翻译。并发上限为 2，失败后重试一次，仍失败则保留原文。
 
 在「字体设置 → 玩家昵称颜色」点击「添加规则」。每行只填昵称正则，例如 `^Ace_77$` 匹配单个玩家，`^Squad_.*` 匹配同一前缀，`^(小明|小红)$` 匹配多位玩家。按回车或移开焦点自动保存。点击该行「选择颜色」，确认后色块和色号同步更新。下方「昵称预览」可测试实际匹配结果。
 

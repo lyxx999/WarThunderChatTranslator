@@ -59,6 +59,7 @@ namespace WarThunderChatTranslator.FloatWindow
         private double _pollIntervalSec = ChatPoller.DefaultIntervalSeconds; // 向游戏问一次"有新消息吗"的间隔
 
         public bool Enabled => _enabled;
+        public event Action<bool> EnabledChanged;
 
         /// <summary>
         /// 在 App.OnLaunched 调用。启动 WPF 浮窗线程。
@@ -91,6 +92,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
             _enabled = on;
             ApplicationConfig.SaveSettings("FloatWindow_Enabled", on ? "true" : "false");
+            EnabledChanged?.Invoke(on);
 
             BeginUi(() =>
             {
@@ -730,7 +732,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
             string fontName = ApplicationConfig.GetSettings("FontFamily") ?? "Segoe UI";
             string fontStyle = ApplicationConfig.GetSettings("FontStyle") ?? "normal";
-            // 文字颜色统一来自「字体和样式」页（同一套颜色也作用于浏览器面板）
+            // 文字颜色统一来自「字体和样式」页
             _window.PlayerColor = ChatService.NameColor;
             _window.ApplySettings(
                 _displayDuration,

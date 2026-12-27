@@ -38,12 +38,10 @@ namespace WarThunderChatTranslator.Pages
         public ThemePage()
         {
             this.InitializeComponent();
-            AdaptiveEditor.Configure(BackgroundCSS);
         }
         private void Grid_Loaded(object sender, RoutedEventArgs e)
         {
             App.themeService.SetThemeComboBoxDefaultItem(ThemePanel);
-            BackgroundCSS.Text = ApplicationConfig.GetSettings("BackgroundCSS");
             ThemeInitilized = true;
         }
 
@@ -59,14 +57,6 @@ namespace WarThunderChatTranslator.Pages
         private void HyperlinkButton_Click(object sender, RoutedEventArgs e)
         {
             Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:colors"));
-        }
-
-        private void BackgroundCSS_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (ThemeInitilized)
-            {
-                ApplicationConfig.SaveSettings("BackgroundCSS", BackgroundCSS.Text);
-            }
         }
     }
 }

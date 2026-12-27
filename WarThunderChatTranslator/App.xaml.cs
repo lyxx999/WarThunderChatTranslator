@@ -6,20 +6,10 @@ using System.Threading.Tasks;
 using Application = Microsoft.UI.Xaml.Application;
 using H.NotifyIcon;
 using Microsoft.UI;
-using System.Net;
-using System.Text;
-using System.Net.Http;
-using System.Diagnostics;
-using GTranslate.Translators;
 using System.Collections.Generic;
-using Newtonsoft.Json;
-using System.Linq;
-using System.Security.Principal;
 using Windows.UI.Notifications;
 using Windows.ApplicationModel.Core;
 using NLog;
-using System.Text.RegularExpressions;
-using WarThunderChatTranslator.Pages;
 using WarThunderChatTranslator.Helpers;
 using WarThunderChatTranslator.FloatWindow;
 using Microsoft.UI.Xaml.Input;
@@ -36,8 +26,6 @@ namespace WarThunderChatTranslator
         private Window m_window;
         internal IntPtr SettingsHandle => WinRT.Interop.WindowNative.GetWindowHandle(m_window);
         public TaskbarIcon TrayIcon { get; private set; }
-        private static readonly string url = IsAdmin() ? "http://+:8100/" : "http://localhost:8100/";
-        private HttpListener _httpListener;
         private FloatWindowController _floatController;
 
         private static Mutex mutex; // 定义静态 Mutex 变量
@@ -67,7 +55,6 @@ namespace WarThunderChatTranslator
             InitializeAppSettings();
             InitializeFloatWindow();
             InitializeTrayIcon();
-            StartHttpServer();
         }
 
         private void InitializeFloatWindow()
@@ -76,6 +63,7 @@ namespace WarThunderChatTranslator
             {
                 _floatController = new FloatWindowController();
                 _floatController.Init();
+                _floatController.EnabledChanged += UpdateFloatWindowMenuItem;
             }
             catch (Exception ex)
             {
@@ -117,7 +105,6 @@ namespace WarThunderChatTranslator
                 { "NeutralFontColor", "#FFB6B6B6" },
                 { "CoordFontColor", "#50FF00FF" },
                 { "Theme", "Default" },
-                { "BackgroundCSS", "background-color: #f4f4f4;" },
                 { "CustomAI_BaseUrl", "" },
                 { "CustomAI_ApiKey", "" },
                 { "CustomAI_Model", "" },
@@ -184,11 +171,7 @@ namespace WarThunderChatTranslator
                     return;
                 }
                 _floatController.SetEnabled(!_floatController.Enabled);
-                UpdateFloatWindowMenuItem(_floatController.Enabled);
             };
-
-            var OpenDashboardCommand = (XamlUICommand)Resources["OpenDashboardCommand"];
-            OpenDashboardCommand.ExecuteRequested += (sender, args) => Windows.System.Launcher.LaunchUriAsync(new System.Uri("http://localhost:8100"));
 
             var showHideWindowCommand = (XamlUICommand)Resources["ShowHideWindowCommand"];
             showHideWindowCommand.ExecuteRequested += ToggleMainWindowVisibility;
@@ -293,13 +276,6 @@ namespace WarThunderChatTranslator
             }
         }
 
-        private static bool IsAdmin()
-        {
-            var identity = WindowsIdentity.GetCurrent();
-            var principal = new WindowsPrincipal(identity);
-            return principal.IsInRole(WindowsBuiltInRole.Administrator);
-        }
-
         public bool HandleClosedEvents { get; set; } = true;
 
         private void ExitApplication()
@@ -307,7 +283,7 @@ namespace WarThunderChatTranslator
             HandleClosedEvents = false;
             try
             {
-                OnClosed();
+                _floatController?.Dispose();
             }
             catch (Exception)
             { 
@@ -365,277 +341,6 @@ namespace WarThunderChatTranslator
             toastXml.GetElementsByTagName("text")[0].AppendChild(toastXml.CreateTextNode(ex.Message + ex.StackTrace));
             var toast = new ToastNotification(toastXml);
             ToastNotificationManager.CreateToastNotifier().Show(toast);
-        }
-
-        private async void StartHttpServer()
-        {
-            if (!IsPortAllowedInFirewall(8100))
-            {
-                logger.Info("端口 8100 在防火墙中未被允许。正在添加规则...");
-                AddFirewallRule(8100, "WarThunderChatTranslator：允许端口 8100");
-            }
-            try
-            {
-                _httpListener = new HttpListener();
-                _httpListener.Prefixes.Add(url);
-                _httpListener.Start();
-                logger.Info($"HTTP服务器已启动，正在监听 {url}");
-            }
-            catch (Exception ex)
-            {
-                logger.Error(ex.ToString());
-                var toastXml = ToastNotificationManager.GetTemplateContent(ToastTemplateType.ToastText01);
-                toastXml.GetElementsByTagName("text")[0].AppendChild(toastXml.CreateTextNode("8100端口被其他端口占用，请检查端口占用后再打开应用！"));
-                var toast = new ToastNotification(toastXml);
-                ToastNotificationManager.CreateToastNotifier().Show(toast);
-                Environment.Exit(0);
-                return;
-            }
-
-            await Task.Run(HandleRequests);
-        }
-
-        private bool IsPortAllowedInFirewall(int port)
-        {
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "netsh",
-                    Arguments = "advfirewall firewall show rule name=all",
-                    RedirectStandardOutput = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    StandardOutputEncoding = Encoding.UTF8
-                }
-            };
-
-            process.Start();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-
-            return output.Contains($"WarThunderChatTranslator：允许端口 {port}");
-        }
-
-        private void AddFirewallRule(int port, string ruleName)
-        {
-            var processStartInfo = new ProcessStartInfo
-            {
-                FileName = "netsh",
-                Arguments = $"advfirewall firewall add rule name=\"{ruleName}\" protocol=TCP dir=in localport={port} action=allow description=\"此规则允许端口 {port} 的入站访问\"",
-                UseShellExecute = true,
-                Verb = "runas",
-                CreateNoWindow = true
-            };
-
-            try
-            {
-                using var process = Process.Start(processStartInfo);
-                process.WaitForExit();
-                logger.Info($"防火墙规则 '{ruleName}' 已添加。");
-            }
-            catch (Exception ex)
-            {
-                logger.Info($"无法添加防火墙规则: {ex.Message}");
-            }
-        }
-
-        private async Task HandleRequests()
-        {
-            while (_httpListener.IsListening)
-            {
-                var context = await _httpListener.GetContextAsync();
-                var response = context.Response;
-
-                try
-                {
-                    await ProcessRequest(context);
-                }
-                catch (Exception ex)
-                {
-                    logger.Error($"处理请求时发生错误: {ex.Message}");
-                    await SendErrorResponse(response, "聊天数据请求失败");
-                }
-                finally
-                {
-                    response.OutputStream.Close();
-                }
-            }
-        }
-
-        private async Task ProcessRequest(HttpListenerContext context)
-        {
-            var request = context.Request;
-            var response = context.Response;
-
-            switch (request.Url.AbsolutePath)
-            {
-                case "/gamechat":
-                    await HandleGameChatRequest(request, response);
-                    break;
-                case "/styles.css":
-                    await ServeDynamicCss(response);
-                    break;
-                case "/dashboard":
-                    await ServeFile(response, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets"), "dashboard.html", "text/html");
-                    break;
-                case "/favicon.ico":
-                    await ServeFile(response, AppDomain.CurrentDomain.BaseDirectory, "favicon.ico", "image/x-icon");
-                    break;
-                case "/":
-                    response.StatusCode = 302;
-                    response.RedirectLocation = "/dashboard";
-                    response.ContentEncoding = Encoding.UTF8;
-                    response.ContentType = "text/html; charset=utf-8";
-                    var buffer = Encoding.UTF8.GetBytes("302");
-                    response.ContentLength64 = buffer.Length;
-                    await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
-                    break;
-                default:
-                    await SendErrorResponse(response, "404 Not Found");
-                    break;
-            }
-        }
-
-        private async Task HandleGameChatRequest(HttpListenerRequest request, HttpListenerResponse response)
-        {
-            // 面板行为保持不变：转发查询中的 lastId（面板目前不传，即全量拉取后整页重渲染）
-            int lastId = 0;
-            if (!int.TryParse(request.QueryString["lastId"], out lastId))
-            {
-                lastId = 0;
-            }
-
-            var chatMessages = await ChatService.FetchAndTranslateAsync(lastId, request.QueryString["preview"] == "1");
-
-            if (chatMessages == null)
-            {
-                await SendErrorResponse(response, "聊天数据请求失败");
-                return;
-            }
-
-            var processedData = JsonConvert.SerializeObject(chatMessages.Select(m => new
-            {
-                m.Id, m.Msg, m.Sender, m.Enemy, m.Mode, m.Time, m.TranslatedMessage,
-                m.PrettyMessage, m.Radio, PlayerColor = ChatService.NameColor(m.Sender)
-            }));
-            await SendResponse(response, processedData, "application/json; charset=utf-8");
-        }
-
-        private async Task ServeDynamicCss(HttpListenerResponse response)
-        {
-            var fontFamily = ApplicationConfig.GetSettings("FontFamily") ?? "Segoe UI";
-            var fontSize = ApplicationConfig.GetSettings("FontSize") ?? "14px";
-            var fontStyle = ApplicationConfig.GetSettings("FontStyle") ?? "Normal";
-            var allyFontColor = ToRgba(ApplicationConfig.GetSettings("AllyFontColor") ?? "#FF5472F2");
-            var enemyFontColor = ToRgba(ApplicationConfig.GetSettings("EnemyFontColor") ?? "#FFF25A54");
-            var systemFontColor = ToRgba(ApplicationConfig.GetSettings("SystemFontColor") ?? "#FF856404");
-            var bodyBackground = ApplicationConfig.GetSettings("BackgroundCSS") ?? "opacity: 0;";
-
-            var cssContent = $@"
-                body {{
-                    font-family: {fontFamily}, Arial, sans-serif;
-                    font-weight: {fontStyle};
-                    margin: 0;
-                    padding: 20px;
-                    {bodyBackground}
-                }}
-                h1 {{
-                    text-align: center;
-                    color: #333;
-                }}
-                #chat-container {{
-                    max-width: 84vw;
-                    margin: 20px auto;
-                    background-color: #fff;
-                    border-radius: 10px;
-                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-                    padding: 20px;
-                    height: 70vh;
-                    overflow-y: auto;
-                }}
-                .chat-message {{
-                    display: flex;
-                    align-items: center;
-                    margin-bottom: 15px;
-                    padding: 10px;
-                    border-radius: 5px;
-                    font-size: {fontSize}px;
-                    line-height: 1.5;
-                }}
-                .chat-message img {{
-                    width: 20px;
-                    height: 20px;
-                    margin-right: 10px;
-                }}
-                .chat-message.ally {{
-                    background-color: #e5f7ff;
-                    color: {allyFontColor};
-                }}
-                .chat-message.enemy {{
-                    background-color: #ffe5e5;
-                    color: {enemyFontColor};
-                }}
-                .chat-message.system {{
-                    background-color: #fff3cd;
-                    color: {systemFontColor};
-                }}";
-
-            var buffer = Encoding.UTF8.GetBytes(cssContent);
-            response.ContentType = "text/css; charset=utf-8";
-            response.ContentLength64 = buffer.Length;
-            await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
-        }
-        private string ToRgba(string argbColor)
-        {
-            if (argbColor.StartsWith("#"))
-            {
-                var argb = argbColor.Substring(1);
-                var a = int.Parse(argb.Substring(0, 2), System.Globalization.NumberStyles.HexNumber) / 255.0;
-                var r = int.Parse(argb.Substring(2, 2), System.Globalization.NumberStyles.HexNumber);
-                var g = int.Parse(argb.Substring(4, 2), System.Globalization.NumberStyles.HexNumber);
-                var b = int.Parse(argb.Substring(6, 2), System.Globalization.NumberStyles.HexNumber);
-                return $"rgba({r}, {g}, {b}, {a.ToString("0.##")})";
-            }
-            return argbColor;
-        }
-        private async Task ServeFile(HttpListenerResponse response, string directory, string fileName, string contentType)
-        {
-            var filePath = Path.Combine(directory, fileName);
-            logger.Debug($"返回响应文件{filePath}");
-            if (File.Exists(filePath))
-            {
-                var fileContent = await File.ReadAllBytesAsync(filePath);
-                response.ContentType = contentType;
-                response.ContentLength64 = fileContent.Length;
-                await response.OutputStream.WriteAsync(fileContent, 0, fileContent.Length);
-            }
-            else
-            {
-                await SendErrorResponse(response, "404 Not Found - File is missing.");
-            }
-        }
-
-        private async Task SendResponse(HttpListenerResponse response, string data, string contentType)
-        {
-            response.ContentEncoding = Encoding.UTF8;
-            response.ContentType = contentType;
-            var buffer = Encoding.UTF8.GetBytes(data);
-            response.ContentLength64 = buffer.Length;
-            await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
-        }
-
-        private async Task SendErrorResponse(HttpListenerResponse response, string errorMessage)
-        {
-            response.StatusCode = (int)HttpStatusCode.InternalServerError;
-            await SendResponse(response, errorMessage, "text/html; charset=utf-8");
-        }
-
-        protected void OnClosed()
-        {
-            _floatController?.Dispose();
-            _httpListener.Stop();
-            _httpListener.Close();
         }
     }
 }

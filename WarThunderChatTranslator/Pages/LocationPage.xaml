@@ -32,6 +32,13 @@
                 <StackPanel>
                     <labs:SettingsCard
                         MaxWidth="2000"
+                        Header="启用聊天浮窗"
+                        Description="开启后自动读取并翻译游戏聊天。没有新消息时浮窗会隐藏，可开启下方的「固定显示」。">
+                        <ToggleSwitch x:Name="OverlayToggle" OnContent="已启用" OffContent="已关闭"
+                                      AutomationProperties.Name="启用聊天浮窗" />
+                    </labs:SettingsCard>
+                    <labs:SettingsCard
+                        MaxWidth="2000"
                         Header="浮窗显示时长"
                         Description="最新一条消息出现后，浮窗再显示这么久（秒）然后自动淡出；期间来了更新的消息才重新计时，其他刷新不延长">
                         <Grid>

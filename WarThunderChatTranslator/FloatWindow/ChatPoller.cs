@@ -392,8 +392,7 @@ namespace WarThunderChatTranslator.FloatWindow
                     Enemy = sender == "EnemyPlayer",
                     Mode = "Global",
                     Time = now + i,
-                    TranslatedMessage = "（测试）" + text,
-                    PrettyMessage = $"{sender}: （测试）{text}"
+                    TranslatedMessage = "（测试）" + text
                 });
             }
             return list;
