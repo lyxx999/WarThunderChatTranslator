@@ -9,23 +9,21 @@ public sealed partial class ModelDialog : ContentDialog
     internal Action<ModelProfile, string> Commit { get; set; }
     private readonly string id;
 
-    internal ModelDialog(ModelProfile existing = null, ModelProfile imported = null)
+    internal ModelDialog(ModelProfile existing = null)
     {
         InitializeComponent();
-        var source = existing ?? imported;
         id = existing?.Id ?? Guid.NewGuid().ToString("N");
-        Title = existing != null ? "编辑模型" : imported != null ? "导入模型" : "添加模型";
+        Title = existing != null ? "编辑模型" : "添加模型";
         PrimaryButtonText = existing == null ? "添加" : "保存";
-        ModelName.Text = source?.Model ?? "";
-        Address.Text = source?.BaseUrl ?? "";
-        PathBox.Text = ModelProfile.NormalizePath(source?.Endpoint);
+        ModelName.Text = existing?.Model ?? "";
+        Address.Text = existing?.BaseUrl ?? "";
+        PathBox.Text = ModelProfile.NormalizePath(existing?.Endpoint);
         Secret.Password = existing?.Key ?? "";
-        UseModel.IsOn = existing?.Enabled ?? (imported == null);
-        Hint.Text = imported != null ? "导入的模型默认关闭，请核对地址后再启用。"
-            : "支持 OpenAI 兼容接口。只向可信服务发送游戏消息。";
+        UseModel.IsOn = existing?.Enabled ?? true;
+        Hint.Text = "支持 OpenAI 兼容接口。只向可信服务发送游戏消息。";
         Address.TextChanged += (_, _) =>
         {
-            if (Secret.Password.Length == 0 || Address.Text.Trim().TrimEnd('/') == source?.BaseUrl) return;
+            if (Secret.Password.Length == 0 || Address.Text.Trim().TrimEnd('/') == existing?.BaseUrl) return;
             Secret.Password = "";
             Hint.Text = "地址已更改，请按需重新填写密钥。";
         };

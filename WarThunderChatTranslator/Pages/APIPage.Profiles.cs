@@ -3,11 +3,8 @@ using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Automation;
-using Newtonsoft.Json;
 using WarThunderChatTranslator.Dialogs;
 using WarThunderChatTranslator.Helpers;
-using Windows.Storage;
-using Windows.Storage.Pickers;
 using Profile = WarThunderChatTranslator.Helpers.ModelProfile;
 
 namespace WarThunderChatTranslator.Pages;
@@ -56,10 +53,8 @@ public sealed partial class APIPage
             var edit = new Button { Content = "编辑" };
             edit.Click += async (_, _) => await EditModel(model);
             actions.Children.Add(edit);
-            var menu = new MenuFlyout();
-            var export = new MenuFlyoutItem { Text = "导出配置" };
-            export.Click += (_, _) => ExportProfile(model);
-            var remove = new MenuFlyoutItem { Text = "删除模型" };
+            var remove = new Button { Content = "删除" };
+            AutomationProperties.SetName(remove, "删除 " + model.Model);
             remove.Click += async (_, _) =>
             {
                 var dialog = new ContentDialog
@@ -74,12 +69,7 @@ public sealed partial class APIPage
                         model.Delete();
                     });
             };
-            menu.Items.Add(export);
-            menu.Items.Add(remove);
-            var more = new Button { Content = new FontIcon { Glyph = "\uE712", FontSize = 15 }, Flyout = menu };
-            AutomationProperties.SetName(more, model.Model + " 更多操作");
-            ToolTipService.SetToolTip(more, "导出或删除");
-            actions.Children.Add(more);
+            actions.Children.Add(remove);
             ModelRows.Children.Add(new WinUICommunity.SettingsCard
             {
                 Header = $"{rank}  ·  {model.Model}",
@@ -113,9 +103,9 @@ public sealed partial class APIPage
 
     private async void AddModel_Click(object sender, RoutedEventArgs e) => await EditModel();
 
-    private async System.Threading.Tasks.Task EditModel(Profile existing = null, Profile imported = null)
+    private async System.Threading.Tasks.Task EditModel(Profile existing = null)
     {
-        var dialog = new ModelDialog(existing, imported) { XamlRoot = XamlRoot, Commit = SaveModel };
+        var dialog = new ModelDialog(existing) { XamlRoot = XamlRoot, Commit = SaveModel };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) RenderModels();
     }
 
@@ -128,42 +118,5 @@ public sealed partial class APIPage
         profile.Save(key);
         if (!models.Any(p => p.Id == profile.Id)) Profile.SaveOrder(models.Append(profile));
         TranslationHelper.UpdateTranslator();
-    }
-
-    private async void ExportProfile(Profile p)
-    {
-        try
-        {
-            var key = p.Key;
-            if (!string.IsNullOrEmpty(key) && (p.BaseUrl.Contains(key) || p.Model.Contains(key) || p.Endpoint.Contains(key)))
-                throw new FormatException("请从地址、模型名和路径中移除密钥后再导出。");
-            var picker = new FileSavePicker { SuggestedFileName = "WT-Model" };
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, ((App)Application.Current).SettingsHandle);
-            picker.FileTypeChoices.Add("JSON", new[] { ".json" });
-            var file = await picker.PickSaveFileAsync();
-            if (file == null) return;
-            var data = new { p.BaseUrl, p.Model, p.Endpoint };
-            await FileIO.WriteTextAsync(file, JsonConvert.SerializeObject(data, Formatting.Indented));
-            ProfileStatus.Text = "已导出该模型，不含密钥和提示词。";
-        }
-        catch (Exception ex) { ProfileStatus.Text = ex.Message; }
-    }
-
-    private async void ImportProfile(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var picker = new FileOpenPicker();
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, ((App)Application.Current).SettingsHandle);
-            picker.FileTypeFilter.Add(".json");
-            var file = await picker.PickSingleFileAsync();
-            if (file == null) return;
-            if ((await file.GetBasicPropertiesAsync()).Size > 16384) throw new FormatException("配置文件过大。");
-            var data = JsonConvert.DeserializeObject<Profile>(await FileIO.ReadTextAsync(file));
-            if (data == null) throw new FormatException("模型配置为空。");
-            await EditModel(imported: data);
-        }
-        catch (JsonException) { ProfileStatus.Text = "无法识别模型配置文件。"; }
-        catch (Exception ex) { ProfileStatus.Text = ex.Message; }
     }
 }
