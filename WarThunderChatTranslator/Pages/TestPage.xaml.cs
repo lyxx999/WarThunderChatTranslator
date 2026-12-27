@@ -59,7 +59,7 @@ namespace WarThunderChatTranslator.Pages
             TestScroll.Visibility = Visibility.Collapsed;
             if (!TranslationHelper.Configured)
             {
-                TestStatus.Text = "请先到翻译接口填写 API 地址和模型。";
+                TestStatus.Text = "请先到翻译接口添加并开启模型。";
                 return;
             }
 

@@ -31,7 +31,7 @@ public sealed partial class StatusPage : Page
         var model = TranslationHelper.ModelLabel;
         Service.Description = $"{model}  ·  目标语言 {ApplicationConfig.GetSettings("TargetLanguage")}";
         Probe.IsEnabled = TranslationHelper.Configured;
-        if (!Probe.IsEnabled) Feedback.Text = "请先到翻译接口填写 API 地址和模型。";
+        if (!Probe.IsEnabled) Feedback.Text = "请先到翻译接口添加并开启模型。";
         timer.Start();
         Refresh(null, null);
     }

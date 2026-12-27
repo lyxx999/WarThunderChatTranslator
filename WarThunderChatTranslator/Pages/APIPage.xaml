@@ -69,98 +69,31 @@
                                 </labs:SettingsCard.HeaderIcon>
                                 <PasswordBox PasswordRevealMode="Peek" x:Name="Bing_Token" PasswordChanged="Bing_Token_TextChanged" />
                             </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Header="模型配置" ContentAlignment="Vertical"
+                            <StackPanel Margin="0,16,0,12" Spacing="8"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <StackPanel Spacing="8">
-                                    <Grid ColumnSpacing="6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <ComboBox x:Name="Profiles" PlaceholderText="选择已保存的模型" HorizontalAlignment="Stretch"
-                                                  AutomationProperties.Name="模型配置" />
-                                        <Button x:Name="ApplyButton" Grid.Column="1" Content="应用" Click="ApplyProfile" />
-                                        <Button Grid.Column="2" Content="保存当前" Click="SaveProfile" />
-                                    </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="导入" Click="ImportProfile" />
-                                        <Button Content="导出" Click="ExportProfile" ToolTipService.ToolTip="导出当前接口地址、模型与接口路径，不含密钥和提示词" />
-                                        <Button Content="移除" Click="DeleteProfile" />
-                                    </StackPanel>
-                                    <TextBlock x:Name="ProfileStatus" Style="{StaticResource CaptionTextBlockStyle}"
-                                               TextWrapping="Wrap" Text="配置保存在本机。导入和导出不包含密钥与提示词。" />
-                                </StackPanel>
-                            </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Header="多模型自动降级" ContentAlignment="Vertical"
-                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <StackPanel Spacing="8">
-                                    <ToggleSwitch x:Name="FallbackEnabled" OnContent="按列表顺序调用" OffContent="使用下方单个模型"
-                                                  AutomationProperties.Name="多模型自动降级" Toggled="Fallback_Toggled" />
-                                    <TextBlock TextWrapping="Wrap" Text="先保存各模型，再从上方选择配置加入列表。开启后仅调用列表中的模型，第一项优先。失败或超出 5 秒会将同一条消息发给下一个模型，30 秒后重试优先模型。" />
-                                    <Button Content="将上方所选配置加入列表" Click="AddFallback_Click" />
-                                    <StackPanel x:Name="FallbackRows" Spacing="6" />
-                                    <TextBlock x:Name="OrderStatus" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
-                                </StackPanel>
-                            </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Description="OpenAI兼容接口的Base URL，例如 https://api.openai.com/v1 。修改地址时会清空当前密钥，请先保存需要的配置。"
-                                Header="API地址"
-                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xe8c1;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <TextBox
-                                    x:Name="CustomAI_BaseUrl"
-                                    PlaceholderText="https://api.openai.com/v1"
-                                    TextChanged="CustomAI_BaseUrl_TextChanged" />
-                            </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Description="接口的API Key，本地服务（如Ollama）可留空"
-                                Header="API密钥"
-                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#x0e928;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <PasswordBox PasswordRevealMode="Peek"
-                                    x:Name="CustomAI_ApiKey"
-                                    PlaceholderText="sk-...（可留空）"
-                                    PasswordChanged="CustomAI_ApiKey_TextChanged" />
-                            </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Description="模型名称，例如 gpt-4o-mini、deepseek-chat、qwen2.5"
-                                Header="模型"
-                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xe8f1;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <TextBox
-                                    x:Name="CustomAI_Model"
-                                    PlaceholderText="deepseek-chat"
-                                    TextChanged="CustomAI_Model_TextChanged" />
-                            </labs:SettingsCard>
-                            <labs:SettingsExpander Header="高级设置" Description="接口路径与系统提示词"
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="模型列表" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="导入" Click="ImportProfile" />
+                                    <Button Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Click="AddModel_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                            <TextBlock Text="添加模型" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="从上到下依次尝试已开启的模型。翻译失败时，同一条消息会自动发给下一个模型。"
+                                           TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" />
+                                <StackPanel x:Name="ModelRows" Spacing="6" />
+                                <TextBlock x:Name="ProfileStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                            <labs:SettingsExpander Header="高级设置" Description="所有模型共用的系统提示词"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <labs:SettingsExpander.Items>
-                                    <labs:SettingsCard
-                                        MaxWidth="2000"
-                                        Description="聊天补全接口路径，OpenAI兼容服务一般为 /chat/completions"
-                                        Header="接口路径">
-                                        <labs:SettingsCard.HeaderIcon>
-                                            <FontIcon Glyph="&#xe774;" />
-                                        </labs:SettingsCard.HeaderIcon>
-                                        <TextBox
-                                            x:Name="CustomAI_Endpoint"
-                                            PlaceholderText="/chat/completions"
-                                            TextChanged="CustomAI_Endpoint_TextChanged" />
-                                    </labs:SettingsCard>
                                     <labs:SettingsCard
                                         MaxWidth="2000"
                                         Description="可选。提示词中的 {language} 会被替换为目标语言；留空使用默认提示词"

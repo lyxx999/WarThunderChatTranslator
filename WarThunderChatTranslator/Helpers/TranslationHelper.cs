@@ -107,33 +107,33 @@ namespace WarThunderChatTranslator.Helpers
             {
                 var prompt = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
                 var lexicon = ApplicationConfig.GetSettings("OfflineDictionary") == "off" ? null : Dictionary;
-                if (ModelProfile.Enabled)
+                var profiles = ModelProfile.Load().Where(p => p.Enabled).ToArray();
+                if (profiles.Length == 0) { ModelLabel = "未启用模型"; return; }
+                if (profiles.Length == 1)
                 {
-                    var profiles = ModelProfile.Active();
-                    if (profiles.Length == 0) { ModelLabel = "降级列表为空"; return; }
-                    var models = profiles.Select((p, i) => new CustomAITranslator(client, p.BaseUrl,
-                        ApplicationConfig.GetSettings("AI_Key_" + p.Id), p.Model, p.Endpoint, prompt, lexicon,
-                        timeoutSeconds: 5, priority: i + 1)).ToArray();
-                    var fallback = new ModelFallback(models.Length);
-                    ModelLabel = string.Join(" → ", profiles.Select(p => p.Model));
-                    TranslateRequest route = null;
-                    route = (text, language, probe) => fallback.RunAsync(i =>
-                    {
-                        // A configuration change must not send outstanding messages to a removed backup.
-                        if (route != translator) throw new ModelsUnavailableException();
-                        return models[i].TranslateAsync(text, language, null);
-                    }, probe);
-                    translator = route;
+                    var p = profiles[0];
+                    var single = new CustomAITranslator(client, p.BaseUrl, p.Key, p.Model, p.Endpoint, prompt, lexicon);
+                    ModelLabel = p.Model;
+                    translator = (text, language, _) => single.TranslateAsync(text, language, null);
                     return;
                 }
 
-                var url = ApplicationConfig.GetSettings("CustomAI_BaseUrl");
-                var model = ApplicationConfig.GetSettings("CustomAI_Model");
-                ModelLabel = model;
-                if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(model)) return;
-                var single = new CustomAITranslator(client, url, ApplicationConfig.GetSettings("CustomAI_ApiKey"),
-                    model, ApplicationConfig.GetSettings("CustomAI_Endpoint"), prompt, lexicon);
-                translator = (text, language, _) => single.TranslateAsync(text, language, null);
+                var models = profiles.Select((p, i) => new CustomAITranslator(client, p.BaseUrl,
+                    p.Key, p.Model, p.Endpoint, prompt, lexicon,
+                    timeoutSeconds: 5, priority: i + 1)).ToArray();
+                var fallback = new ModelFallback(models.Length);
+                ModelLabel = string.Join(" → ", profiles.Select(p => p.Model));
+                TranslateRequest route = null;
+                route = (text, language, probe) => fallback.RunAsync(async i =>
+                {
+                    // A configuration change must not send outstanding messages to a removed backup.
+                    if (route != translator) throw new ModelsUnavailableException();
+                    var response = await models[i].TranslateAsync(text, language, null);
+                    if (TargetScriptMissing(text, response.Translation, language))
+                        throw new InvalidOperationException("译文语种与目标语言不符。");
+                    return response;
+                }, probe);
+                translator = route;
                 return;
             }
 

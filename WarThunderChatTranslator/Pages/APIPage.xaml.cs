@@ -7,7 +7,6 @@ using WarThunderChatTranslator.Helpers;
 using GTranslate;
 using GTranslate.Translators;
 using NLog;
-using Windows.UI.Notifications;
 
 namespace WarThunderChatTranslator.Pages
 {
@@ -19,7 +18,7 @@ namespace WarThunderChatTranslator.Pages
         public APIPage()
         {
             InitializeComponent();
-            AdaptiveEditor.Configure(CustomAI_SystemPrompt, CustomAI_BaseUrl, CustomAI_Model, CustomAI_Endpoint);
+            AdaptiveEditor.Configure(CustomAI_SystemPrompt);
             _logger = LogManager.GetCurrentClassLogger();
         }
 
@@ -30,8 +29,8 @@ namespace WarThunderChatTranslator.Pages
             InitializeAPIPanel(selectedAPI);
             LoadLanguages();
             UpdateLanguageSupport(selectedAPI);
-            LoadCustomAIFields();
-            LoadProfiles();
+            CustomAI_SystemPrompt.Text = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
+            RenderModels();
             Bing_Token.Password = ApplicationConfig.GetSettings("Bing_Token") ?? "";
             _loaded = true;
         }
@@ -46,46 +45,6 @@ namespace WarThunderChatTranslator.Pages
                 "CustomAI" => 4,
                 _ => 0
             };
-        }
-
-        private void LoadCustomAIFields()
-        {
-            CustomAI_BaseUrl.Text = ApplicationConfig.GetSettings("CustomAI_BaseUrl") ?? "";
-            CustomAI_ApiKey.Password = ApplicationConfig.GetSettings("CustomAI_ApiKey") ?? "";
-            CustomAI_Model.Text = ApplicationConfig.GetSettings("CustomAI_Model") ?? "";
-            CustomAI_Endpoint.Text = ApplicationConfig.GetSettings("CustomAI_Endpoint") ?? "/chat/completions";
-            CustomAI_SystemPrompt.Text = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
-        }
-
-        private bool CustomAIConfigValid(out string missing)
-        {
-            missing = "";
-            if (string.IsNullOrWhiteSpace(CustomAI_BaseUrl.Text))
-            {
-                missing = "API地址";
-                return false;
-            }
-            if (string.IsNullOrWhiteSpace(CustomAI_Model.Text))
-            {
-                missing = "模型";
-                return false;
-            }
-            return true;
-        }
-
-        private void SaveAndRebuildCustomAI(bool promptChanged = false)
-        {
-            if (!_loaded || ApplicationConfig.GetSettings("TranslateAPI") != "CustomAI") return;
-            if (ModelProfile.Enabled && !promptChanged) return;
-            ProfileStatus.Text = CustomAIConfigValid(out _) ? "当前设置已自动保存" : "请填写 API 地址和模型名称";
-            try
-            {
-                TranslationHelper.UpdateTranslator();
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug($"自定义AI配置未生效，保留上一可用翻译器：{ex.Message}");
-            }
         }
 
         private void LoadLanguages()
@@ -114,12 +73,6 @@ namespace WarThunderChatTranslator.Pages
             if (string.IsNullOrEmpty(selectedTag)) return;
 
             ApplicationConfig.SaveSettings("TranslateAPI", selectedTag);
-            if (selectedTag == "CustomAI" && !ModelProfile.Enabled && !CustomAIConfigValid(out string missing))
-            {
-                TranslationHelper.UpdateTranslator();
-                ShowToastNotification("自定义AI尚未配置完成", $"请填写{missing}后，再点击一次该选项或测试翻译功能");
-                return;
-            }
             TranslationHelper.UpdateTranslator();
             UpdateLanguageSupport(selectedTag);
         }
@@ -142,22 +95,6 @@ namespace WarThunderChatTranslator.Pages
             }
         }
 
-        private void ShowToastNotification(string title, string message, string subtitle = "")
-        {
-            var toastXml = ToastNotificationManager.GetTemplateContent(ToastTemplateType.ToastText04);
-            var stringElements = toastXml.GetElementsByTagName("text");
-
-            stringElements[0].AppendChild(toastXml.CreateTextNode(title));
-            stringElements[1].AppendChild(toastXml.CreateTextNode(message));
-            if (!string.IsNullOrEmpty(subtitle))
-            {
-                stringElements[2].AppendChild(toastXml.CreateTextNode(subtitle));
-            }
-
-            var toast = new ToastNotification(toastXml);
-            ToastNotificationManager.CreateToastNotifier().Show(toast);
-        }
-
         private void Bing_Token_TextChanged(object sender, RoutedEventArgs e)
         {
             if (_loaded)
@@ -166,46 +103,11 @@ namespace WarThunderChatTranslator.Pages
             }
         }
 
-        private void CustomAI_BaseUrl_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!_loaded) return;
-            if (CustomAI_BaseUrl.Text == ApplicationConfig.GetSettings("CustomAI_BaseUrl")) return;
-            // Never reuse the old provider's key while typing another server address.
-            if (CustomAI_ApiKey.Password.Length > 0)
-            {
-                CustomAI_ApiKey.Password = "";
-                ApplicationConfig.SaveSettings("CustomAI_ApiKey", "");
-            }
-            ApplicationConfig.SaveSettings("CustomAI_BaseUrl", ((TextBox)sender).Text);
-            SaveAndRebuildCustomAI();
-        }
-
-        private void CustomAI_ApiKey_TextChanged(object sender, RoutedEventArgs e)
-        {
-            if (!_loaded) return;
-            ApplicationConfig.SaveSettings("CustomAI_ApiKey", ((PasswordBox)sender).Password);
-            SaveAndRebuildCustomAI();
-        }
-
-        private void CustomAI_Model_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!_loaded) return;
-            ApplicationConfig.SaveSettings("CustomAI_Model", ((TextBox)sender).Text);
-            SaveAndRebuildCustomAI();
-        }
-
-        private void CustomAI_Endpoint_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!_loaded) return;
-            ApplicationConfig.SaveSettings("CustomAI_Endpoint", ((TextBox)sender).Text);
-            SaveAndRebuildCustomAI();
-        }
-
         private void CustomAI_SystemPrompt_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (!_loaded) return;
             ApplicationConfig.SaveSettings("CustomAI_SystemPrompt", ((TextBox)sender).Text);
-            SaveAndRebuildCustomAI(promptChanged: true);
+            if (ApplicationConfig.GetSettings("TranslateAPI") == "CustomAI") TranslationHelper.UpdateTranslator();
         }
 
         private void TargetLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)

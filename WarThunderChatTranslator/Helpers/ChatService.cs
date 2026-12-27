@@ -30,7 +30,9 @@ namespace WarThunderChatTranslator.Helpers
         internal static void SetColors(PlayerColors value) => editedColors = value;
 
         public static Task<string> Translate(ChatMessage message) =>
-            Live.Request(message, ApplicationConfig.GetSettings("TargetLanguage"));
+            TranslationHelper.Configured
+                ? Live.Request(message, ApplicationConfig.GetSettings("TargetLanguage"))
+                : Task.FromResult(message.Msg);
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
 
         /// <summary>
