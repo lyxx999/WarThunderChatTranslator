@@ -12,8 +12,9 @@
     Background="Transparent"
     Loaded="Page_Loaded"
     mc:Ignorable="d">
-    <Grid Padding="20,0,0,0" RowSpacing="24">
+    <Grid Padding="20,0,0,0" RowSpacing="14">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -27,7 +28,8 @@
             Style="{StaticResource TitleTextBlockStyle}"
             Text="浮窗设置" />
 
-        <ScrollViewer Grid.Row="1">
+        <local:ChatPreview x:Name="Preview" Grid.Row="1" Margin="0,0,20,0" />
+        <ScrollViewer Grid.Row="2">
             <Grid Padding="0,0,20,0" RowSpacing="0">
                 <StackPanel>
                     <labs:SettingsCard

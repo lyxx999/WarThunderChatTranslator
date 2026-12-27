@@ -1,0 +1,91 @@
+﻿using System;
+using System.Globalization;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
+using WarThunderChatTranslator.Helpers;
+using static WarThunderChatTranslator.Configurations.ApplicationConfig;
+
+namespace WarThunderChatTranslator.Pages;
+
+public sealed partial class ChatPreview : UserControl
+{
+    public ChatPreview()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => Refresh();
+    }
+
+    private static double Number(string key, double fallback) =>
+        double.TryParse(GetSettings(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
+            && double.IsFinite(n) ? n : fallback;
+
+    private static Brush ColorOf(string value)
+    {
+        var hex = value?.TrimStart('#') ?? "";
+        if (hex.Length == 6) hex = "FF" + hex;
+        return new SolidColorBrush(hex.Length == 8 && uint.TryParse(hex, NumberStyles.HexNumber,
+            CultureInfo.InvariantCulture, out _) ? FontPage.ToColor(hex) : Microsoft.UI.Colors.White);
+    }
+
+    public void Refresh(string sample = null)
+    {
+        string name = string.IsNullOrWhiteSpace(sample) ? "Ace_77" : sample.Trim();
+        var normal = ColorOf(GetSettings("NeutralFontColor"));
+        var ally = ColorOf(GetSettings("AllyFontColor"));
+        var enemy = ColorOf(GetSettings("EnemyFontColor"));
+        var system = ColorOf(GetSettings("SystemFontColor"));
+        var coord = ColorOf(GetSettings("CoordFontColor"));
+        var size = Math.Clamp(Number("FontSize", 14), 1, 150);
+        var spacing = Number("FloatWindow_LineSpacing", 0);
+        var opacity = Math.Clamp(Number("FloatWindow_Opacity", 20), 0, 100);
+        var tags = GetSettings("FloatWindow_ShowChannelTag") != "false";
+        var original = GetSettings("FloatWindow_ShowOriginal") == "true";
+        var stroke = GetSettings("FloatWindow_Outline") == "true" ? Number("FloatWindow_OutlineWidth", 1) : 0;
+        var outline = ColorOf(GetSettings("FloatWindow_OutlineColor"));
+        var family = new FontFamily(GetSettings("FontFamily") ?? "Segoe UI");
+        var weight = GetSettings("FontStyle") switch
+        {
+            "lighter" => FontWeights.Light, "bold" => FontWeights.Bold,
+            "bolder" => FontWeights.ExtraBold, _ => FontWeights.Normal
+        };
+        Lines.Children.Clear();
+        Lines.Background = new SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = opacity / 100 };
+        Details.Text = $"{size:0.#} px  ·  背景 {opacity:0}%";
+        Brush Nick(string nick, Brush fallback) =>
+            ChatService.NameColor(nick) is string color ? ColorOf(color) : fallback;
+
+        void Line(double fontSize, params (string Text, Brush Color)[] parts)
+        {
+            var row = new Grid();
+            void Layer(double x, double y, Brush tint)
+            {
+                var label = new TextBlock
+                {
+                    FontFamily = family, FontSize = fontSize, FontWeight = weight,
+                    LineHeight = Math.Max(1, fontSize + spacing),
+                    LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                    TextWrapping = TextWrapping.Wrap,
+                    RenderTransform = new TranslateTransform { X = x, Y = y }
+                };
+                foreach (var (text, color) in parts)
+                    if (text.Length > 0) label.Inlines.Add(new Run { Text = text, Foreground = tint ?? color });
+                row.Children.Add(label);
+            }
+            if (stroke > 0)
+                for (int i = 0; i < 8; i++)
+                    Layer(stroke * Math.Cos(i * Math.PI / 4), stroke * Math.Sin(i * Math.PI / 4), outline);
+            Layer(0, 0, null);
+            Lines.Children.Add(row);
+        }
+
+        Line(size, ("2:14 ", normal), (tags ? "[队伍] " : "", ally), (name + ": ", Nick(name, ally)),
+            ("掩护我，敌人在 ", normal), ("[B2]", coord));
+        if (original) Line(12, ("Cover me, enemy at [B2]", normal));
+        Line(size, ("2:19 ", normal), (tags ? "[全体] " : "", enemy), ("Falcon: ", Nick("Falcon", enemy)), ("打得漂亮！", normal));
+        if (original) Line(12, ("Nice shot!", normal));
+        Line(size, ("2:24 ", normal), ("系统: 我方已占领 A 点", system));
+    }
+}

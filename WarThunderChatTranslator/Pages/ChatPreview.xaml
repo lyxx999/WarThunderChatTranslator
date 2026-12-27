@@ -1,0 +1,22 @@
+﻿<UserControl
+    x:Class="WarThunderChatTranslator.Pages.ChatPreview"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="6">
+        <Grid>
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="浮窗预览" />
+            <TextBlock x:Name="Details" HorizontalAlignment="Right" Style="{StaticResource CaptionTextBlockStyle}" />
+        </Grid>
+        <Border CornerRadius="8">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.5">
+                    <GradientStop Color="#35465B" Offset="0"/>
+                    <GradientStop Color="#637169" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="Lines" Padding="16,12" />
+            </ScrollViewer>
+        </Border>
+    </StackPanel>
+</UserControl>

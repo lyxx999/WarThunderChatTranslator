@@ -188,6 +188,7 @@ namespace WarThunderChatTranslator.Pages
             AddPlayerButton.IsEnabled = playerRows.Count < 50;
             TestPlayerCard.Visibility = playerRows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             string name = PlayerSample.Text.Trim();
+            Preview?.Refresh(name);
             string color = ChatService.NameColor(name);
             PlayerRuleStatus.ClearValue(TextBlock.ForegroundProperty);
             PlayerRuleStatus.Text = name.Length == 0 ? $"已保存 {playerRows.Count(r => r.Saved != null)} 条规则"
@@ -213,7 +214,7 @@ namespace WarThunderChatTranslator.Pages
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
-            FontSizePanel.Value = double.Parse(ApplicationConfig.GetSettings("FontSize"));
+            FontSizePanel.Value = ParseDouble(ApplicationConfig.GetSettings("FontSize"), 14);
             FontStylePanel.SelectedIndex = GetFontStyleIndex(ApplicationConfig.GetSettings("FontStyle"));
             OutlineToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_Outline"));
             OutlineWidthSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_OutlineWidth"), 1);
@@ -402,6 +403,7 @@ namespace WarThunderChatTranslator.Pages
         /// <summary>字体/字号/字重/颜色改动都要让浮窗立刻重排重绘。</summary>
         private void NotifyFloatWindow()
         {
+            Preview?.Refresh(PlayerSample?.Text);
             WarThunderChatTranslator.FloatWindow.FloatWindowController.Instance?.ApplySettings();
         }
 

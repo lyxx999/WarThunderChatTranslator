@@ -159,6 +159,7 @@ namespace WarThunderChatTranslator.Pages
             {
                 ApplicationConfig.SaveSettings("FloatWindow_Opacity",
                     ((int)OpacitySlider.Value).ToString(CultureInfo.InvariantCulture));
+                Preview.Refresh();
                 FloatWindowController.Instance?.ApplySettings();
             }
         }
@@ -180,6 +181,7 @@ namespace WarThunderChatTranslator.Pages
             {
                 ApplicationConfig.SaveSettings("FloatWindow_ShowOriginal",
                     ShowOriginalToggle.IsOn ? "true" : "false");
+                Preview.Refresh();
                 FloatWindowController.Instance?.ApplySettings();
             }
         }
@@ -190,6 +192,7 @@ namespace WarThunderChatTranslator.Pages
             {
                 ApplicationConfig.SaveSettings("FloatWindow_ShowChannelTag",
                     ShowChannelToggle.IsOn ? "true" : "false");
+                Preview.Refresh();
                 FloatWindowController.Instance?.ApplySettings();
             }
         }
