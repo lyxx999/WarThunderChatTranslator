@@ -108,35 +108,38 @@
                                     PlaceholderText="deepseek-chat"
                                     TextChanged="CustomAI_Model_TextChanged" />
                             </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Description="聊天补全接口路径，OpenAI兼容服务一般为 /chat/completions"
-                                Header="接口路径"
+                            <labs:SettingsExpander Header="高级设置" Description="接口路径与系统提示词"
                                 Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xe774;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <TextBox
-                                    x:Name="CustomAI_Endpoint"
-                                    PlaceholderText="/chat/completions"
-                                    TextChanged="CustomAI_Endpoint_TextChanged" />
-                            </labs:SettingsCard>
-                            <labs:SettingsCard
-                                MaxWidth="2000"
-                                Description="可选。提示词中的 {language} 会被替换为目标语言；留空使用默认提示词"
-                                Header="系统提示词"
-                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <labs:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xf2b7;" />
-                                </labs:SettingsCard.HeaderIcon>
-                                <TextBox
-                                    x:Name="CustomAI_SystemPrompt"
-                                    AcceptsReturn="True"
-                                    MaxHeight="120"
-                                    PlaceholderText="留空使用默认提示词"
-                                    TextChanged="CustomAI_SystemPrompt_TextChanged"
-                                    TextWrapping="Wrap" />
-                            </labs:SettingsCard>
+                                <labs:SettingsExpander.Items>
+                                    <labs:SettingsCard
+                                        MaxWidth="2000"
+                                        Description="聊天补全接口路径，OpenAI兼容服务一般为 /chat/completions"
+                                        Header="接口路径">
+                                        <labs:SettingsCard.HeaderIcon>
+                                            <FontIcon Glyph="&#xe774;" />
+                                        </labs:SettingsCard.HeaderIcon>
+                                        <TextBox
+                                            x:Name="CustomAI_Endpoint"
+                                            PlaceholderText="/chat/completions"
+                                            TextChanged="CustomAI_Endpoint_TextChanged" />
+                                    </labs:SettingsCard>
+                                    <labs:SettingsCard
+                                        MaxWidth="2000"
+                                        Description="可选。提示词中的 {language} 会被替换为目标语言；留空使用默认提示词"
+                                        Header="系统提示词">
+                                        <labs:SettingsCard.HeaderIcon>
+                                            <FontIcon Glyph="&#xf2b7;" />
+                                        </labs:SettingsCard.HeaderIcon>
+                                        <TextBox
+                                            x:Name="CustomAI_SystemPrompt"
+                                            AcceptsReturn="True"
+                                            MaxHeight="120"
+                                            PlaceholderText="留空使用默认提示词"
+                                            TextChanged="CustomAI_SystemPrompt_TextChanged"
+                                            TextWrapping="Wrap" />
+                                    </labs:SettingsCard>
+                                </labs:SettingsExpander.Items>
+                            </labs:SettingsExpander>
                         </StackPanel>
                     </ContentPresenter.Content>
                 </ContentPresenter>

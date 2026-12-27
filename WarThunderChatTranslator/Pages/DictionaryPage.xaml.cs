@@ -1,16 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using System.IO;
-using System.Linq;
-using Newtonsoft.Json;
 using WarThunderChatTranslator.Configurations;
 using WarThunderChatTranslator.Helpers;
-using GTranslate;
-using GTranslate.Translators;
-using NLog;
-using Windows.UI.Notifications;
 
 namespace WarThunderChatTranslator.Pages
 {

@@ -27,8 +27,9 @@
             Style="{StaticResource TitleTextBlockStyle}"
             Text="翻译测试" />
 
-        <Grid Grid.Row="1" Padding="0,0,20,20" RowSpacing="12">
+        <Grid Grid.Row="1" Padding="0,0,20,20" RowSpacing="10" SizeChanged="Results_SizeChanged">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -42,8 +43,19 @@
                         <Button x:Name="RunTests" Click="RunTests_Click" Content="开始测试" />
                     </StackPanel>
                 </labs:SettingsCard>
-                <TextBlock Grid.Row="1" x:Name="TestStatus" TextWrapping="Wrap" Visibility="Collapsed" />
-                <ScrollViewer x:Name="TestScroll" Grid.Row="2" Visibility="Collapsed"
+            <Grid Grid.Row="1" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TestStatus" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button x:Name="Export" Grid.Column="1" Content="导出 JSON" Click="Export_Click" IsEnabled="False" />
+            </Grid>
+            <StackPanel Grid.Row="2" Spacing="6">
+                <ProgressBar x:Name="Progress" Minimum="0" Maximum="1" Visibility="Collapsed" />
+                <StackPanel x:Name="Headings" Margin="0,0,14,0" />
+            </StackPanel>
+                <ScrollViewer x:Name="TestScroll" Grid.Row="3" Visibility="Collapsed"
                               VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="TestRows" Spacing="6" />
                 </ScrollViewer>

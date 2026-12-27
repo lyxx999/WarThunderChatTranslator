@@ -3,7 +3,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:helpers="using:WinUICommunity"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
     <Grid>
@@ -20,42 +19,42 @@
             </NavigationView.Resources>
 
             <NavigationView.MenuItems>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="StatusPage" Content="运行状态" IsSelected="True">
+                <NavigationViewItem Tag="StatusPage" Content="运行状态">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="翻译" />
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="APIPage" Content="翻译接口">
+                <NavigationViewItem Tag="APIPage" Content="翻译接口">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="DictionaryPage" Content="离线词库">
+                <NavigationViewItem Tag="DictionaryPage" Content="离线词库">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE82D;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="TestPage" Content="翻译测试">
+                <NavigationViewItem Tag="TestPage" Content="翻译测试">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D5;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="浮窗" />
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="LocationPage" Content="浮窗设置">
+                <NavigationViewItem Tag="LocationPage" Content="浮窗设置">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE740;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="FontPage" Content="字体和样式">
+                <NavigationViewItem Tag="FontPage" Content="字体和样式">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE8D2;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="InteractPage" Content="互动和操作">
+                <NavigationViewItem Tag="InteractPage" Content="互动和操作">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="系统" />
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="NetworkPage" Content="网络代理">
+                <NavigationViewItem Tag="NetworkPage" Content="网络代理">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="ThemePage" Content="程序主题">
+                <NavigationViewItem Tag="ThemePage" Content="程序主题">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE790;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="UpdatePage" Content="检查更新">
+                <NavigationViewItem Tag="UpdatePage" Content="检查更新">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem helpers:NavigationHelperEx.NavigateTo="AboutPage" Content="关于">
+                <NavigationViewItem Tag="AboutPage" Content="关于">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
