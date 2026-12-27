@@ -180,6 +180,9 @@ namespace WarThunderChatTranslator
             exitApplicationCommand.ExecuteRequested += (sender, args) => ExitApplication();
 
             TrayIcon = (TaskbarIcon)Resources["TrayIcon"];
+            var refreshTheme = new XamlUICommand();
+            refreshTheme.ExecuteRequested += (_, _) => TrayMenuTheme.Refresh();
+            TrayIcon.RightClickCommand = refreshTheme;
             TrayIcon.ForceCreate();
 
             UpdateFloatWindowMenuItem(_floatController != null && _floatController.Enabled);
