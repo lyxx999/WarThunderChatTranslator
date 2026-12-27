@@ -73,10 +73,11 @@ namespace WarThunderChatTranslator.Pages
             return true;
         }
 
-        private void SaveAndRebuildCustomAI()
+        private void SaveAndRebuildCustomAI(bool promptChanged = false)
         {
             if (!_loaded || ApplicationConfig.GetSettings("TranslateAPI") != "CustomAI") return;
-            ProfileStatus.Text = TranslationHelper.Configured ? "当前设置已自动保存" : "请填写 API 地址和模型名称";
+            if (ModelProfile.Enabled && !promptChanged) return;
+            ProfileStatus.Text = CustomAIConfigValid(out _) ? "当前设置已自动保存" : "请填写 API 地址和模型名称";
             try
             {
                 TranslationHelper.UpdateTranslator();
@@ -113,7 +114,7 @@ namespace WarThunderChatTranslator.Pages
             if (string.IsNullOrEmpty(selectedTag)) return;
 
             ApplicationConfig.SaveSettings("TranslateAPI", selectedTag);
-            if (selectedTag == "CustomAI" && !CustomAIConfigValid(out string missing))
+            if (selectedTag == "CustomAI" && !ModelProfile.Enabled && !CustomAIConfigValid(out string missing))
             {
                 TranslationHelper.UpdateTranslator();
                 ShowToastNotification("自定义AI尚未配置完成", $"请填写{missing}后，再点击一次该选项或测试翻译功能");
@@ -204,7 +205,7 @@ namespace WarThunderChatTranslator.Pages
         {
             if (!_loaded) return;
             ApplicationConfig.SaveSettings("CustomAI_SystemPrompt", ((TextBox)sender).Text);
-            SaveAndRebuildCustomAI();
+            SaveAndRebuildCustomAI(promptChanged: true);
         }
 
         private void TargetLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)

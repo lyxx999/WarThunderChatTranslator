@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Profile = WarThunderChatTranslator.Helpers.ModelProfile;
 using Newtonsoft.Json;
 using WarThunderChatTranslator.Configurations;
 using WarThunderChatTranslator.Helpers;
@@ -15,26 +17,99 @@ public sealed partial class APIPage
     private const string IndexKey = "AI_ProfileIds";
     private readonly List<Profile> saved = new();
 
-    private sealed record Profile(string Id, string BaseUrl, string Model, string Endpoint)
-    {
-        public string Label => $"{Model} · {BaseUrl}{Endpoint}";
-    }
+    private readonly List<string> priority = new();
 
     private void LoadProfiles()
     {
         saved.Clear();
         foreach (var id in (ApplicationConfig.GetSettings(IndexKey) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            var json = ApplicationConfig.GetSettings("AI_Profile_" + id);
-            if (json == null) continue;
-            try
-            {
-                var profile = JsonConvert.DeserializeObject<Profile>(json);
-                if (profile?.Id == id) saved.Add(profile);
-            }
-            catch (JsonException) { ProfileStatus.Text = "有配置损坏，已跳过。"; }
+            var profile = Profile.Read(id);
+            if (profile != null) saved.Add(profile);
+            else ProfileStatus.Text = "有配置损坏，已跳过。";
         }
+        priority.Clear();
+        priority.AddRange(Profile.Order.Where(id => saved.Any(p => p.Id == id)));
+        FallbackEnabled.IsOn = Profile.Enabled;
         RefreshProfiles();
+        RenderOrder();
+    }
+
+    private void RenderOrder()
+    {
+        FallbackRows.Children.Clear();
+        var active = FallbackEnabled.IsOn;
+        ApplyButton.Content = active ? "载入编辑" : "应用";
+        FallbackEnabled.IsEnabled = active || priority.Count >= 2;
+        OrderStatus.Text = active
+            ? "顺序自动保存。下方为单模型编辑区，修改列表中的密钥后请点「保存当前」。全部失败时保留原文。"
+            : $"已加入 {priority.Count} 个模型，至少加入两个才可开启。移出列表不会删除配置。";
+        for (int i = 0; i < priority.Count; i++)
+        {
+            var index = i;
+            var profile = saved.First(p => p.Id == priority[index]);
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var label = new TextBlock
+            {
+                Text = $"{index + 1}  {(index == 0 ? "首选" : "备用")}  ·  {profile.Model}",
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap
+            };
+            var details = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            details.Children.Add(label);
+            details.Children.Add(new TextBlock { Text = profile.BaseUrl + profile.Endpoint,
+                FontSize = 12, Opacity = .75, TextWrapping = TextWrapping.Wrap });
+            row.Children.Add(details);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            Grid.SetColumn(actions, 1);
+            row.Children.Add(actions);
+            void ActionButton(string text, int delta, bool enabled)
+            {
+                var button = new Button { Content = text, IsEnabled = enabled, Padding = new Thickness(8,5,8,5) };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, text + " " + profile.Model);
+                button.Click += (_, _) => ChangePriority(index, delta);
+                actions.Children.Add(button);
+            }
+            ActionButton("上移", -1, i > 0);
+            ActionButton("下移", 1, i + 1 < priority.Count);
+            ActionButton("移出", 0, !active || priority.Count > 2);
+            FallbackRows.Children.Add(row);
+        }
+        if (active && priority.Count <= 2) OrderStatus.Text += " 如要移出模型，请先关闭自动降级或加入更多模型。";
+    }
+
+    private void ChangePriority(int index, int delta)
+    {
+        var id = priority[index];
+        priority.RemoveAt(index);
+        if (delta != 0) priority.Insert(index + delta, id);
+        SaveOrder();
+    }
+
+    private void SaveOrder()
+    {
+        ApplicationConfig.SaveSettings(Profile.OrderKey, string.Join(",", priority));
+        RenderOrder();
+        if (Profile.Enabled) TranslationHelper.UpdateTranslator();
+    }
+
+    private void AddFallback_Click(object sender, RoutedEventArgs e)
+    {
+        var profile = Selected();
+        if (profile == null) { OrderStatus.Text = "请先在上方选择已保存的模型。"; return; }
+        if (priority.Contains(profile.Id)) { OrderStatus.Text = "此配置已在列表中。"; return; }
+        priority.Add(profile.Id);
+        SaveOrder();
+    }
+
+    private void Fallback_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_loaded) return;
+        ApplicationConfig.SaveSettings(Profile.EnabledKey, FallbackEnabled.IsOn ? "true" : "false");
+        ApplicationConfig.SaveSettings(Profile.OrderKey, string.Join(",", priority));
+        RenderOrder();
+        TranslationHelper.UpdateTranslator();
     }
 
     private void RefreshProfiles(Profile selected = null)
@@ -67,6 +142,7 @@ public sealed partial class APIPage
         saved.Clear();
         saved.AddRange(next);
         RefreshProfiles(profile);
+        if (Profile.Enabled && priority.Contains(profile.Id)) TranslationHelper.UpdateTranslator();
     }
 
     private void SaveProfile(object sender, RoutedEventArgs e)
@@ -101,8 +177,8 @@ public sealed partial class APIPage
             ApplicationConfig.SaveSettings("CustomAI_Model", p.Model);
             ApplicationConfig.SaveSettings("CustomAI_Endpoint", p.Endpoint);
             LoadCustomAIFields();
-            TranslationHelper.UpdateTranslator();
-            ProfileStatus.Text = $"已应用 {p.Label}";
+            if (!Profile.Enabled) TranslationHelper.UpdateTranslator();
+            ProfileStatus.Text = Profile.Enabled ? "已载入编辑，调用顺序不变。" : $"已应用 {p.Label}";
         }
         catch (Exception ex) { ProfileStatus.Text = ex.Message; }
         finally { _loaded = true; }
@@ -112,6 +188,11 @@ public sealed partial class APIPage
     {
         var p = Selected();
         if (p == null) return;
+        if (priority.Contains(p.Id))
+        {
+            ProfileStatus.Text = "请先将此配置移出降级列表。";
+            return;
+        }
         var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
         {
             XamlRoot = XamlRoot, Title = "移除已保存的配置？", Content = p.Label,

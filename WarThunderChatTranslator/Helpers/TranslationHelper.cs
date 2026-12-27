@@ -17,7 +17,8 @@ namespace WarThunderChatTranslator.Helpers
     public static class TranslationHelper
     {
         static NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        static volatile AggregateTranslator translator;
+        private delegate Task<ITranslationResult> TranslateRequest(string text, string language, bool probe);
+        private static volatile TranslateRequest translator;
         static HttpClient client;
         private static readonly Lazy<OfflineLexicon> dictionary = new(() => new OfflineLexicon(
             System.IO.Path.Combine(AppContext.BaseDirectory, "Dictionaries"),
@@ -25,15 +26,6 @@ namespace WarThunderChatTranslator.Helpers
         public static OfflineLexicon Dictionary => dictionary.Value;
         public static void init() {
             UpdateHttpClient();
-        }
-
-        public static AggregateTranslator getCurrentTranslator()
-        {
-            if (translator == null)
-            {
-                UpdateHttpClient();
-            }
-            return translator;
         }
 
         public static void UpdateHttpClient()
@@ -102,56 +94,63 @@ namespace WarThunderChatTranslator.Helpers
         internal record RequestStatus(string State, long Milliseconds, DateTime Time);
         internal static volatile RequestStatus Latest;
 
-        public static bool Configured => ApplicationConfig.GetSettings("TranslateAPI") != "CustomAI"
-            || (!string.IsNullOrWhiteSpace(ApplicationConfig.GetSettings("CustomAI_BaseUrl"))
-                && !string.IsNullOrWhiteSpace(ApplicationConfig.GetSettings("CustomAI_Model")));
+        public static bool Configured => translator != null;
+        public static string ModelLabel { get; private set; }
 
         public static void UpdateTranslator()
         {
+            string api = ApplicationConfig.GetSettings("TranslateAPI");
+            translator = null;
+            ModelLabel = api;
             Latest = null;
-            if (!Configured)
+            if (api == "CustomAI")
             {
-                translator = null;
+                var prompt = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
+                var lexicon = ApplicationConfig.GetSettings("OfflineDictionary") == "off" ? null : Dictionary;
+                if (ModelProfile.Enabled)
+                {
+                    var profiles = ModelProfile.Active();
+                    if (profiles.Length == 0) { ModelLabel = "降级列表为空"; return; }
+                    var models = profiles.Select((p, i) => new CustomAITranslator(client, p.BaseUrl,
+                        ApplicationConfig.GetSettings("AI_Key_" + p.Id), p.Model, p.Endpoint, prompt, lexicon,
+                        timeoutSeconds: 5, priority: i + 1)).ToArray();
+                    var fallback = new ModelFallback(models.Length);
+                    ModelLabel = string.Join(" → ", profiles.Select(p => p.Model));
+                    TranslateRequest route = null;
+                    route = (text, language, probe) => fallback.RunAsync(i =>
+                    {
+                        // A configuration change must not send outstanding messages to a removed backup.
+                        if (route != translator) throw new ModelsUnavailableException();
+                        return models[i].TranslateAsync(text, language, null);
+                    }, probe);
+                    translator = route;
+                    return;
+                }
+
+                var url = ApplicationConfig.GetSettings("CustomAI_BaseUrl");
+                var model = ApplicationConfig.GetSettings("CustomAI_Model");
+                ModelLabel = model;
+                if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(model)) return;
+                var single = new CustomAITranslator(client, url, ApplicationConfig.GetSettings("CustomAI_ApiKey"),
+                    model, ApplicationConfig.GetSettings("CustomAI_Endpoint"), prompt, lexicon);
+                translator = (text, language, _) => single.TranslateAsync(text, language, null);
                 return;
             }
-            logger.Info($"选择使用{ApplicationConfig.GetSettings("TranslateAPI")}翻译器");
-            switch (ApplicationConfig.GetSettings("TranslateAPI"))
+
+            ITranslator service = api switch
             {
-                case "Microsoft":
-                    {
-                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new MicrosoftTranslator(client) });
-                        break;
-                    }
-                case "Yandex":
-                    {
-                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new YandexTranslator(client) });
-                        break;
-                    }
-                case "Bing":
-                    {
-                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new BingTranslator(client) });
-                        break;
-                    }
-                case "Google":
-                    {
-                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new GoogleTranslator2(client) });
-                        break;
-                    }
-                case "CustomAI":
-                    {
-                        var baseUrl = ApplicationConfig.GetSettings("CustomAI_BaseUrl") ?? "";
-                        var apiKey = ApplicationConfig.GetSettings("CustomAI_ApiKey") ?? "";
-                        var model = ApplicationConfig.GetSettings("CustomAI_Model") ?? "";
-                        var endpoint = ApplicationConfig.GetSettings("CustomAI_Endpoint") ?? "/chat/completions";
-                        var systemPrompt = ApplicationConfig.GetSettings("CustomAI_SystemPrompt") ?? "";
-                        translator = new AggregateTranslator((IReadOnlyCollection<ITranslator>)(object)new ITranslator[1] { new CustomAITranslator(client, baseUrl, apiKey, model, endpoint, systemPrompt,
-                            ApplicationConfig.GetSettings("OfflineDictionary") == "off" ? null : Dictionary) });
-                        break;
-                    }
-            }
+                "Microsoft" => new MicrosoftTranslator(client),
+                "Yandex" => new YandexTranslator(client),
+                "Bing" => new BingTranslator(client),
+                "Google" => new GoogleTranslator2(client),
+                _ => null
+            };
+            if (service == null) return;
+            var aggregate = new AggregateTranslator(new ITranslator[] { service });
+            translator = async (text, language, _) => await aggregate.TranslateAsync(text, language);
         }
 
-        public static async Task<ITranslationResult> TranslateAsync(string text)
+        public static async Task<ITranslationResult> TranslateAsync(string text, bool probe = false)
         {
             string toLanguage = ApplicationConfig.GetSettings("TargetLanguage");
             var current = translator ?? throw new InvalidOperationException("请先配置翻译接口。");
@@ -159,17 +158,17 @@ namespace WarThunderChatTranslator.Helpers
             ITranslationResult result;
             try
             {
-                result = await current.TranslateAsync(text, toLanguage);
+                result = await current(text, toLanguage, probe);
             }
-            catch
+            catch (Exception ex)
             {
-                if (current == translator) Latest = new("请求失败", timer.ElapsedMilliseconds, DateTime.Now);
+                if (current == translator) Latest = new(ex is ModelsUnavailableException ? "列表全部不可用或冷却中" : "请求失败", timer.ElapsedMilliseconds, DateTime.Now);
                 throw;
             }
 
             bool fallback = TargetScriptMissing(text, result.Translation, toLanguage);
             if (current == translator)
-                Latest = new(fallback ? "原文回退" : "请求成功", timer.ElapsedMilliseconds, DateTime.Now);
+                Latest = new((fallback ? "原文回退" : "请求成功") + " · " + result.Service, timer.ElapsedMilliseconds, DateTime.Now);
 
             if (fallback)
             {

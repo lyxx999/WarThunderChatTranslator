@@ -43,7 +43,7 @@
                 <labs:SettingsCard x:Name="Service" Header="当前接口">
                     <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></labs:SettingsCard.HeaderIcon>
                     <Button x:Name="Probe" Click="Probe_Click" Content="测试连接"
-                            ToolTipService.ToolTip="向当前接口发送一条预制消息，会消耗一次翻译请求" />
+                            ToolTipService.ToolTip="发送一条测试消息，忽略冷却并按优先级尝试，可能调用多个模型" />
                 </labs:SettingsCard>
                 <labs:SettingsCard Header="最近一次翻译" Description="显示真实请求耗时，不含本地过滤的消息。">
                     <labs:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9D9;" /></labs:SettingsCard.HeaderIcon>

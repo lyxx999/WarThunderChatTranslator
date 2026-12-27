@@ -82,7 +82,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ComboBox x:Name="Profiles" PlaceholderText="选择已保存的模型" HorizontalAlignment="Stretch"
                                                   AutomationProperties.Name="模型配置" />
-                                        <Button Grid.Column="1" Content="应用" Click="ApplyProfile" />
+                                        <Button x:Name="ApplyButton" Grid.Column="1" Content="应用" Click="ApplyProfile" />
                                         <Button Grid.Column="2" Content="保存当前" Click="SaveProfile" />
                                     </Grid>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -92,6 +92,19 @@
                                     </StackPanel>
                                     <TextBlock x:Name="ProfileStatus" Style="{StaticResource CaptionTextBlockStyle}"
                                                TextWrapping="Wrap" Text="配置保存在本机。导入和导出不包含密钥与提示词。" />
+                                </StackPanel>
+                            </labs:SettingsCard>
+                            <labs:SettingsCard
+                                MaxWidth="2000"
+                                Header="多模型自动降级" ContentAlignment="Vertical"
+                                Visibility="{Binding IsSelected, ElementName=CustomAI_Selection, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <StackPanel Spacing="8">
+                                    <ToggleSwitch x:Name="FallbackEnabled" OnContent="按列表顺序调用" OffContent="使用下方单个模型"
+                                                  AutomationProperties.Name="多模型自动降级" Toggled="Fallback_Toggled" />
+                                    <TextBlock TextWrapping="Wrap" Text="先保存各模型，再从上方选择配置加入列表。开启后仅调用列表中的模型，第一项优先。失败或超出 5 秒会将同一条消息发给下一个模型，30 秒后重试优先模型。" />
+                                    <Button Content="将上方所选配置加入列表" Click="AddFallback_Click" />
+                                    <StackPanel x:Name="FallbackRows" Spacing="6" />
+                                    <TextBlock x:Name="OrderStatus" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard

@@ -21,6 +21,7 @@ class LiveChatTests
     static void Main()
     {
         Pipeline().GetAwaiter().GetResult();
+        FallbackTests().GetAwaiter().GetResult();
         var colors = PlayerColors.Parse("#ffa120 ^Ace_77$\r#00ff00 ^ace_.*\n#eeeeee ^北风$");
         Check(colors.Match("ace_77") == "#ffa120" && colors.Match("ACE_2") == "#00ff00" &&
               colors.Match("北风") == "#eeeeee" && colors.Match("Other") == null, "regex priority");
@@ -57,6 +58,45 @@ class LiveChatTests
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");
         win.Close();
+    }
+
+    static async Task FallbackTests()
+    {
+        long clock = 100;
+        var route = new ModelFallback(3, () => clock);
+        var visits = new System.Collections.Generic.List<int>();
+        Task<string> Send(int i)
+        {
+            visits.Add(i);
+            return i switch
+            {
+                0 => throw new TimeoutException(),
+                1 => Task.FromException<string>(new System.Net.Http.HttpRequestException()),
+                _ => Task.FromResult("第三个模型")
+            };
+        }
+        Check(await route.RunAsync(Send) == "第三个模型" && visits.SequenceEqual(new[] {0,1,2}), "fallback order");
+        visits.Clear();
+        clock += 29999;
+        await route.RunAsync(Send);
+        Check(visits.SequenceEqual(new[] {2}), "skip cooling models");
+        clock++;
+        var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var probe = route.RunAsync(i => i == 0 ? gate.Task : Task.FromResult(i));
+        Check(await route.RunAsync(i => Task.FromResult(i)) == 1, "one recovery probe per model");
+        gate.SetResult(0);
+        Check(await probe == 0 && await route.RunAsync(i => Task.FromResult(i)) == 0, "automatic failback");
+        var broken = new ModelFallback(2, () => clock);
+        int calls = 0;
+        var live = new LiveTranslations(text => broken.RunAsync<string>(i =>
+        {
+            calls++;
+            throw new TimeoutException();
+        }));
+        var msg = new ChatMessage { Id=8, Msg="help!" };
+        Check(await live.Request(msg,"zh-CN") == msg.Msg && calls == 2, "all failed, no second pass");
+        Check(await live.Request(new ChatMessage { Id=9, Msg="help!" },"zh-CN") == msg.Msg && calls == 2, "all cooling");
+        Check(await broken.RunAsync(i => Task.FromResult(i), probe:true) == 0, "manual retry during cooldown");
     }
 
     static async Task Pipeline()

@@ -64,8 +64,7 @@ namespace WarThunderChatTranslator.Pages
             }
 
             var cases = (TestCase[])((ComboBoxItem)TestSuite.SelectedItem).Tag;
-            var provider = ApplicationConfig.GetSettings("TranslateAPI");
-            model = provider == "CustomAI" ? ApplicationConfig.GetSettings("CustomAI_Model") : provider;
+            model = TranslationHelper.ModelLabel;
             suite = ((ComboBoxItem)TestSuite.SelectedItem).Content.ToString();
             language = ApplicationConfig.GetSettings("TargetLanguage");
             started = DateTime.Now;
@@ -79,7 +78,6 @@ namespace WarThunderChatTranslator.Pages
             RunTests.Content = "停止测试";
             try
             {
-                TranslationHelper.UpdateTranslator();
                 TestScroll.Visibility = Visibility.Visible;
                 int done = 0, failed = 0, fallback = 0;
                 double totalMs = 0;
@@ -154,7 +152,7 @@ namespace WarThunderChatTranslator.Pages
                 grid.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
             var labels = new[] { "原文", "译文", "参考要点", "耗时" };
             var values = row == null ? labels : new[] { row.Source, row.Translation, row.Criteria, $"{row.ElapsedMs} ms" };
-            if (row?.State is "请求失败" or "原文回退") values[1] = $"[{row.State}] {values[1]}";
+            if (row != null && (row.State.StartsWith("#") || row.State is "请求失败" or "原文回退")) values[1] = $"[{row.State}] {values[1]}";
             for (int i = 0; i < values.Length; i++)
             {
                 var cell = new TextBlock

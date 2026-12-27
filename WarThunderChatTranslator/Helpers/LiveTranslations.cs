@@ -63,6 +63,7 @@ namespace WarThunderChatTranslator.Helpers
                     string result = await translate(text);
                     if (!string.IsNullOrWhiteSpace(result)) return result;
                 }
+                catch (ModelsUnavailableException) { return text; }
                 catch (Exception) { /* Leave the source visible, then retry once outside the semaphore. */ }
                 finally { slots.Release(); }
             }

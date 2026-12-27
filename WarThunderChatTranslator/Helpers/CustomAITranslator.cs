@@ -29,10 +29,11 @@ namespace WarThunderChatTranslator.Helpers
         private readonly string _model;
         private readonly string _endpoint;
         private readonly string _systemPrompt;
+        private readonly int _timeoutSeconds;
 
         public string Name { get; }
 
-        public CustomAITranslator(HttpClient client, string baseUrl, string apiKey, string model, string endpoint, string systemPrompt, OfflineLexicon lexicon = null)
+        public CustomAITranslator(HttpClient client, string baseUrl, string apiKey, string model, string endpoint, string systemPrompt, OfflineLexicon lexicon = null, int timeoutSeconds = 15, int priority = 0)
         {
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
@@ -50,7 +51,8 @@ namespace WarThunderChatTranslator.Helpers
             _model = model;
             _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "/chat/completions" : (endpoint.StartsWith("/") ? endpoint : "/" + endpoint);
             _systemPrompt = string.IsNullOrWhiteSpace(systemPrompt) ? DefaultSystemPrompt : systemPrompt;
-            Name = "自定义AI (" + _model + ")";
+            _timeoutSeconds = timeoutSeconds;
+            Name = priority > 0 ? $"#{priority} {_model}" : "自定义AI (" + _model + ")";
         }
 
         public async Task<ITranslationResult> TranslateAsync(string text, string toLanguage, string fromLanguage)
@@ -85,7 +87,7 @@ namespace WarThunderChatTranslator.Helpers
             }
 
             // A stalled model must not monopolize the live translation queue.
-            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(_timeoutSeconds));
             using var response = await _client.SendAsync(request, timeout.Token);
             var body = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)

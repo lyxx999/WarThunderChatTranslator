@@ -28,8 +28,7 @@ public sealed partial class StatusPage : Page
             SyncOverlay(controller.Enabled);
             controller.EnabledChanged += SyncOverlay;
         }
-        var api = ApplicationConfig.GetSettings("TranslateAPI");
-        var model = api == "CustomAI" ? ApplicationConfig.GetSettings("CustomAI_Model") : api;
+        var model = TranslationHelper.ModelLabel;
         Service.Description = $"{model}  ·  目标语言 {ApplicationConfig.GetSettings("TargetLanguage")}";
         Probe.IsEnabled = TranslationHelper.Configured;
         if (!Probe.IsEnabled) Feedback.Text = "请先到翻译接口填写 API 地址和模型。";
@@ -76,8 +75,8 @@ public sealed partial class StatusPage : Page
         try
         {
             const string sample = "Cover me at B2!";
-            var result = await TranslationHelper.TranslateAsync(sample);
-            Feedback.Text = $"{sample}  →  {result.Translation}";
+            var result = await TranslationHelper.TranslateAsync(sample, probe: true);
+            Feedback.Text = $"{result.Service} · {sample}  →  {result.Translation}";
         }
         catch { Feedback.Text = "测试失败，请检查接口地址、模型和网络设置。"; }
         finally
