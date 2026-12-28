@@ -22,16 +22,19 @@ public sealed partial class ChatPreview : UserControl
         double.TryParse(GetSettings(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
             && double.IsFinite(n) ? n : fallback;
 
-    private static Brush ColorOf(string value)
-    {
-        var hex = value?.TrimStart('#') ?? "";
-        if (hex.Length == 6) hex = "FF" + hex;
-        return new SolidColorBrush(hex.Length == 8 && uint.TryParse(hex, NumberStyles.HexNumber,
-            CultureInfo.InvariantCulture, out _) ? FontPage.ToColor(hex) : Microsoft.UI.Colors.White);
-    }
-
     public void Refresh(string sample = null)
     {
+        bool unified = UnifiedTextOpacity;
+        double textOpacity = unified ? TextOpacityPercent / 100.0 : 1;
+        Brush ColorOf(string value)
+        {
+            var hex = value?.TrimStart('#') ?? "";
+            if (hex.Length == 6) hex = "FF" + hex;
+            if (unified && hex.Length == 8) hex = "FF" + hex.Substring(2);
+            return new SolidColorBrush(hex.Length == 8 && uint.TryParse(hex, NumberStyles.HexNumber,
+                CultureInfo.InvariantCulture, out _) ? FontPage.ToColor(hex) : Microsoft.UI.Colors.White);
+        }
+
         string name = string.IsNullOrWhiteSpace(sample) ? "Ace_77" : sample.Trim();
         var normal = ColorOf(GetSettings("NeutralFontColor"));
         var ally = ColorOf(GetSettings("AllyFontColor"));
@@ -62,7 +65,7 @@ public sealed partial class ChatPreview : UserControl
 
         void Line(double fontSize, params (string Text, Brush Color)[] parts)
         {
-            var row = new Grid();
+            var row = new Grid { Opacity = textOpacity };
             void Layer(double x, double y, Brush tint)
             {
                 var label = new TextBlock

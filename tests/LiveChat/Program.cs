@@ -69,6 +69,22 @@ class LiveChatTests
         Check(radio.Segments[0].Brush == radio.PlayerBrush && radio.Segments[1].Brush == radio.PlayerBrush &&
               radio.Segments.Last().Brush == ally.Segments[0].Brush &&
               radio.Segments.Last().Brush != radio.PlayerBrush, "radio text retains team color");
+        var palette = new FloatPalette { NeutralBrush = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromArgb(64, 10, 20, 30)) };
+        foreach (double? opacity in new double?[] { 0, .47, 1, null })
+        {
+            win.ApplySettings(4, .3, .2, true, true, true, 15, "Segoe UI", "normal",
+                0, palette, true, "#44101010", 1, opacity);
+            win.UpdateMessages(new[] { raw });
+            var row = (FloatMessageItem)list.Items[0];
+            var alpha = opacity.HasValue ? 255 : 64;
+            Check(((Grid)win.FindName("ContentGrid")).Opacity == (opacity ?? 1) &&
+                ((System.Windows.Media.SolidColorBrush)((Border)win.FindName("RootBorder")).Background).Color.A == 51 &&
+                ((System.Windows.Media.SolidColorBrush)row.Segments[0].Brush).Color.A == alpha &&
+                ((System.Windows.Media.SolidColorBrush)row.OriginalBrush).Color.A == (opacity.HasValue ? 255 : 128) &&
+                ((System.Windows.Media.SolidColorBrush)row.OutlineColor).Color.A == (opacity.HasValue ? 255 : 68),
+                "text opacity " + (opacity?.ToString() ?? "restore") + ", background unchanged");
+        }
         win.ClearMessages();
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");

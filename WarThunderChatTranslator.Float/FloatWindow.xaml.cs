@@ -51,6 +51,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
         // 文字描边
         private bool _outline;
+        private Brush _originalBrush = MakeBrush("#80FFFFFF");
         private Color _outlineColor = Colors.White;
         private double _outlineWidth = 1;
 
@@ -151,7 +152,7 @@ namespace WarThunderChatTranslator.FloatWindow
             bool showOriginal, bool showChannelTag, bool pinned, double fontSize, string fontFamilyName,
             string fontStyle, double lineSpacing,
             FloatPalette palette,
-            bool outline, string outlineColor, double outlineWidth)
+            bool outline, string outlineColor, double outlineWidth, double? textOpacity = null)
         {
             _displayDuration = Math.Max(1, displayDuration);
             _fadeSpeed = Math.Max(0.1, fadeSpeed);
@@ -198,16 +199,28 @@ namespace WarThunderChatTranslator.FloatWindow
             _lineSpacing = Math.Max(0, Math.Min(lineSpacing, 24));
             RefreshLineMetrics();
 
+            // 整组文字合成后再设置不透明度，避免多层描边叠加变深。
+            ContentGrid.Opacity = Math.Clamp(textOpacity ?? 1, 0, 1);
+            Placeholder.Foreground = textOpacity.HasValue ? Brushes.White : MakeBrush("#66FFFFFF");
+            Brush TextBrush(Brush brush)
+            {
+                if (!textOpacity.HasValue || brush is not SolidColorBrush solid || solid.Color.A == 255)
+                    return brush;
+                var color = solid.Color;
+                return new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B));
+            }
+            _originalBrush = TextBrush(MakeBrush("#80FFFFFF"));
+            if (textOpacity.HasValue) _outlineColor.A = 255;
             if (palette != null)
             {
-                if (palette.AllyBrush != null) _allyBrush = palette.AllyBrush;
-                if (palette.EnemyBrush != null) _enemyBrush = palette.EnemyBrush;
-                if (palette.SystemBrush != null) _systemBrush = palette.SystemBrush;
-                if (palette.NeutralBrush != null) _neutralBrush = palette.NeutralBrush;
-                if (palette.CoordBrush != null) _coordBrush = palette.CoordBrush;
+                if (palette.AllyBrush != null) _allyBrush = TextBrush(palette.AllyBrush);
+                if (palette.EnemyBrush != null) _enemyBrush = TextBrush(palette.EnemyBrush);
+                if (palette.SystemBrush != null) _systemBrush = TextBrush(palette.SystemBrush);
+                if (palette.NeutralBrush != null) _neutralBrush = TextBrush(palette.NeutralBrush);
+                if (palette.CoordBrush != null) _coordBrush = TextBrush(palette.CoordBrush);
             }
 
-            // 透明度只作用于背景：窗口本身保持全不透明，文字永远 100% 不透明
+            // 窗口透明度留给淡入淡出动画，背景与文字分别设置
             Opacity = 1.0;
             RootBorder.Background = MakeBackgroundBrush();
 
@@ -313,6 +326,7 @@ namespace WarThunderChatTranslator.FloatWindow
                     Segments = segments,
                     Line = string.Concat(segments.Select(s => s.Text)),
                     OriginalLine = m.Msg,
+                    OriginalBrush = _originalBrush,
                     OriginalVisibility = OriginalVisibilityFor(m),
                     RowLineHeight = _rowLineHeight,
                     OriginalLineHeight = _originalLineHeight,

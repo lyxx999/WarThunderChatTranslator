@@ -72,6 +72,20 @@
                                     <ComboBoxItem Tag="bolder">加粗</ComboBoxItem>
                                 </ComboBox>
                             </labs:SettingsCard>
+                            <labs:SettingsCard MaxWidth="2000" Header="统一字体不透明度"
+                                Description="统一调整聊天文字、原文和描边，不影响背景。关闭后恢复各自的透明度。">
+                                <labs:SettingsCard.HeaderIcon>
+                                    <FontIcon Glyph="&#xE8D2;" />
+                                </labs:SettingsCard.HeaderIcon>
+                                <ToggleSwitch x:Name="TextOpacityToggle" AutomationProperties.Name="统一字体不透明度" />
+                            </labs:SettingsCard>
+                            <labs:SettingsCard x:Name="TextOpacityCard" MaxWidth="2000" Header="字体不透明度" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Slider x:Name="TextOpacitySlider" Width="200" Minimum="0" Maximum="100"
+                                            StepFrequency="1" AutomationProperties.Name="字体不透明度百分比" />
+                                    <TextBlock x:Name="TextOpacityValue" Width="48" VerticalAlignment="Center" TextAlignment="Right" />
+                                </StackPanel>
+                            </labs:SettingsCard>
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Header="行间距"

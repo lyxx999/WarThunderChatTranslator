@@ -771,7 +771,8 @@ namespace WarThunderChatTranslator.FloatWindow
                 },
                 _outlineEnabled,
                 _outlineColor,
-                _outlineWidth);
+                _outlineWidth,
+                ApplicationConfig.UnifiedTextOpacity ? ApplicationConfig.TextOpacityPercent / 100.0 : null);
         }
 
         private static double ParseDouble(string value, double fallback)

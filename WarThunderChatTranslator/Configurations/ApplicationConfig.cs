@@ -14,6 +14,10 @@ namespace WarThunderChatTranslator.Configurations
     {
         static ApplicationDataContainer localSettings = Windows.Storage.ApplicationData.Current.LocalSettings;
 
+        public static bool UnifiedTextOpacity => GetSettings("UnifiedTextOpacity") == "true";
+        public static int TextOpacityPercent =>
+            int.TryParse(GetSettings("TextOpacityPercent"), out int value) ? Math.Clamp(value, 0, 100) : 100;
+
         public static void SaveSettings(String Key,String Value)
         {
             localSettings.Values[Key] = Value;

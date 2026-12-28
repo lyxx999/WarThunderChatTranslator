@@ -40,10 +40,32 @@ namespace WarThunderChatTranslator.Pages
             LoadPlayerRules();
             LoadFontFamilies();
 
+            TextOpacitySlider.Value = ApplicationConfig.TextOpacityPercent;
+            TextOpacityToggle.IsOn = ApplicationConfig.UnifiedTextOpacity;
+            UpdateTextOpacityControls();
+            TextOpacityToggle.Toggled += (_, _) =>
+            {
+                ApplicationConfig.SaveSettings("UnifiedTextOpacity", TextOpacityToggle.IsOn ? "true" : "false");
+                UpdateTextOpacityControls();
+                NotifyFloatWindow();
+            };
+            TextOpacitySlider.ValueChanged += (_, _) =>
+            {
+                ApplicationConfig.SaveSettings("TextOpacityPercent", TextOpacitySlider.Value.ToString("0", CultureInfo.InvariantCulture));
+                UpdateTextOpacityControls();
+                NotifyFloatWindow();
+            };
+
             // lambda 接线（WinAppSDK 1.5 中 Slider/ToggleSwitch 事件参数类型不便显式引用）
             OutlineToggle.Toggled += (s, e) => OnOutlineToggled();
             OutlineWidthSlider.ValueChanged += (s, e) => OnOutlineWidthChanged();
             LineSpacingSlider.ValueChanged += (s, e) => OnLineSpacingChanged();
+        }
+
+        private void UpdateTextOpacityControls()
+        {
+            TextOpacityCard.Visibility = TextOpacityToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
+            TextOpacityValue.Text = $"{TextOpacitySlider.Value:0}%";
         }
 
         private sealed class PlayerRuleRow

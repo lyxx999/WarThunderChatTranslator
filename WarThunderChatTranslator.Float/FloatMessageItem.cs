@@ -26,6 +26,7 @@ namespace WarThunderChatTranslator.FloatWindow
         /// <summary>主行纯文本（= Segments 拼接），描边用它画整行单色副本</summary>
         public string Line { get; set; }
 
+        public Brush OriginalBrush { get; set; }
         public Brush PlayerBrush { get; set; }
 
         /// <summary>原文行（可隐藏）</summary>
