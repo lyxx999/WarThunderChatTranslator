@@ -149,7 +149,7 @@
                                         VerticalAlignment="Center"
                                         Click="Ally_Reset_Click"
                                         Content="恢复默认"
-                                        ToolTipService.ToolTip="恢复为 #FF5472F2" />
+                                        ToolTipService.ToolTip="恢复为 #FF527AFF" />
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="敌军文本颜色">
@@ -212,7 +212,7 @@
                                         VerticalAlignment="Center"
                                         Click="Neutral_Reset_Click"
                                         Content="恢复默认"
-                                        ToolTipService.ToolTip="恢复为 #FFB6B6B6" />
+                                        ToolTipService.ToolTip="恢复为 #FFC0C0C0" />
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard

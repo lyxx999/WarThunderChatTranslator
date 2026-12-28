@@ -99,10 +99,10 @@ namespace WarThunderChatTranslator
                 { "FontFamily", "Segoe UI" },
                 { "FontSize", "14" },
                 { "FontStyle", "normal" },
-                { "AllyFontColor", "#FF5472F2" },
+                { "AllyFontColor", "#FF527AFF" },
                 { "EnemyFontColor", "#FFF25A54" },
                 { "SystemFontColor", "#FFD4A017" },
-                { "NeutralFontColor", "#FFB6B6B6" },
+                { "NeutralFontColor", "#FFC0C0C0" },
                 { "CoordFontColor", "#FF00FF50" },
                 { "Theme", "Default" },
                 { "CustomAI_BaseUrl", "" },
@@ -113,7 +113,7 @@ namespace WarThunderChatTranslator
                 { "FloatWindow_Enabled", "false" },
                 { "FloatWindow_DisplayDuration", "3" },
                 { "FloatWindow_FadeSpeed", "0.5" },
-                { "FloatWindow_Opacity", "20" },
+                { "FloatWindow_Opacity", "40" },
                 { "FloatWindow_ShowOriginal", "false" },
                 { "FloatWindow_ShowChannelTag", "true" },
                 { "FloatWindow_Pinned", "false" },
@@ -142,12 +142,18 @@ namespace WarThunderChatTranslator
             }
 
             // 旧默认色是网页样式配色、和游戏内不一致；只升级仍停留在旧默认值上的用户
-            MigrateSettingIfUnchanged("AllyFontColor", "#FF5BC0DE", "#FF5472F2");
+            MigrateSettingIfUnchanged("AllyFontColor", "#FF5BC0DE", "#FF527AFF");
             MigrateSettingIfUnchanged("EnemyFontColor", "#FFD9534F", "#FFF25A54");
             MigrateSettingIfUnchanged("SystemFontColor", "#FF856404", "#FFD4A017");
             MigrateSettingIfUnchanged("CoordFontColor", "#50FF00FF", "#FF00FF50");
-            // 背景 85% 在游戏画面上太像一块面板，默认降到 20%（设置页可一键恢复）
-            MigrateSettingIfUnchanged("FloatWindow_Opacity", "85", "20");
+            // 仅在首次升级时迁移旧默认值，避免用户重新选用这些值后被覆盖。
+            if (ApplicationConfig.GetSettings("GamePaletteMigrated") != "true")
+            {
+                MigrateSettingIfUnchanged("AllyFontColor", "#FF5472F2", "#FF527AFF");
+                MigrateSettingIfUnchanged("NeutralFontColor", "#FFB6B6B6", "#FFC0C0C0");
+                MigrateSettingIfUnchanged("FloatWindow_Opacity", "20", "40");
+                ApplicationConfig.SaveSettings("GamePaletteMigrated", "true");
+            }
 
             logger.Info("初始化翻译器对象");
             TranslationHelper.init();

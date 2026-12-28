@@ -94,7 +94,7 @@ namespace WarThunderChatTranslator.Pages
         private void AddPlayer_Click(object sender, RoutedEventArgs e)
         {
             var row = playerRows.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Pattern.Text))
-                ?? CreatePlayerRow("#FFB020", "");
+                ?? CreatePlayerRow("#DDA339", "");
             RefreshPlayerPreview();
             row.Pattern.DispatcherQueue.TryEnqueue(() =>
             {
@@ -498,7 +498,7 @@ namespace WarThunderChatTranslator.Pages
         // ---------- 颜色恢复默认（默认值与 App.InitializeDefaultSettings 一致） ----------
 
         private void Ally_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("AllyFontColor", "#FF5472F2", AllyColorPreview, b => AllyPreviewBrush = b);
+            ResetColor("AllyFontColor", "#FF527AFF", AllyColorPreview, b => AllyPreviewBrush = b);
 
         private void Enemy_Reset_Click(object sender, RoutedEventArgs e) =>
             ResetColor("EnemyFontColor", "#FFF25A54", EnemyColorPreview, b => EnemyPreviewBrush = b);
@@ -507,7 +507,7 @@ namespace WarThunderChatTranslator.Pages
             ResetColor("SystemFontColor", "#FFD4A017", SystemColorPreview, b => SystemPreviewBrush = b);
 
         private void Neutral_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("NeutralFontColor", "#FFB6B6B6", NeutralColorPreview, b => NeutralPreviewBrush = b);
+            ResetColor("NeutralFontColor", "#FFC0C0C0", NeutralColorPreview, b => NeutralPreviewBrush = b);
 
         private void Coord_Reset_Click(object sender, RoutedEventArgs e) =>
             ResetColor("CoordFontColor", "#FF00FF50", CoordColorPreview, b => CoordPreviewBrush = b);

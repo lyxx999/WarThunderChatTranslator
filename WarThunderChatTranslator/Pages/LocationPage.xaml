@@ -133,7 +133,7 @@
                     <labs:SettingsCard
                         MaxWidth="2000"
                         Header="浮窗背景不透明度"
-                        Description="浮窗背景的不透明度，值越低越透明（0%-100%，0 为完全透明）；文字始终全不透明">
+                        Description="浮窗背景的不透明度，值越低越透明（0%-100%，0 为完全透明）；文字不透明度在「字体和样式」中单独设置">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -147,7 +147,7 @@
                                 Minimum="0"
                                 Maximum="100"
                                 StepFrequency="5"
-                                Value="20" />
+                                Value="40" />
                             <NumberBox
                                 x:Name="OpacityInput"
                                 Grid.Column="1"
@@ -170,7 +170,7 @@
                                 VerticalAlignment="Center"
                                 Click="OpacityResetButton_Click"
                                 Content="恢复默认"
-                                ToolTipService.ToolTip="恢复为 20%" />
+                                ToolTipService.ToolTip="恢复为 40%" />
                         </Grid>
                     </labs:SettingsCard>
                     <labs:SettingsCard

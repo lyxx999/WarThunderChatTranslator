@@ -64,7 +64,7 @@ namespace WarThunderChatTranslator.Pages
             }
             DurationSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_DisplayDuration"), 3);
             FadeSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_FadeSpeed"), 0.5);
-            OpacitySlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 20);
+            OpacitySlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 40);
             PollSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_PollInterval"), 2);
             ShowOriginalToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowOriginal"));
             ShowChannelToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowChannelTag"));
@@ -260,7 +260,7 @@ namespace WarThunderChatTranslator.Pages
             ResetTo(FadeSlider, 0.5, OnFadeChanged);
 
         private void OpacityResetButton_Click(object sender, RoutedEventArgs e) =>
-            ResetTo(OpacitySlider, 20, OnOpacityChanged);
+            ResetTo(OpacitySlider, 40, OnOpacityChanged);
 
         private void PollResetButton_Click(object sender, RoutedEventArgs e) =>
             ResetTo(PollSlider, 2, OnPollChanged);

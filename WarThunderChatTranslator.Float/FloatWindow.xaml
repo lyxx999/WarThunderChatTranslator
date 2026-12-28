@@ -26,7 +26,7 @@
     <Border x:Name="RootBorder"
             Margin="0"
             CornerRadius="0"
-            Background="#CC101418"
+            Background="#66000000"
             BorderThickness="0">
         <Grid x:Name="ContentGrid"
               Margin="12,10,12,10"

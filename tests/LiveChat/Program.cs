@@ -32,7 +32,7 @@ class LiveChatTests
         }
 
         var win = new FloatWindow { Left = -16000, Top = -16000, PlayerColor = colors.Match };
-        win.ApplySettings(4, .3, .2, true, true, true, 15, "Segoe UI", "normal",
+        win.ApplySettings(4, .3, .4, true, true, true, 15, "Segoe UI", "normal",
             0, new FloatPalette(), true, "#FF101010", 1);
         var raw = new ChatMessage { Id=1, Time=34, Sender="Ace_77", Mode="Team", Msg="cover me [B2]" };
         var other = new ChatMessage { Id=2, Sender="Other", Msg="收到" };
@@ -48,6 +48,10 @@ class LiveChatTests
               item.PlayerBrush.ToString() == "#FFFFA120" &&
               item.Segments.Single(s => s.Text == "[B2]").Brush.ToString() == "#FF00FF50" &&
               ((FloatMessageItem)list.Items[1]).PlayerBrush == null, "player channel and name only");
+        Check(((Border)win.FindName("RootBorder")).Background.ToString() == "#66000000" &&
+              item.Segments[0].Brush.ToString() == "#FFC0C0C0" &&
+              ((FloatMessageItem)list.Items[1]).Segments[0].Brush.ToString() == "#FF527AFF",
+              "game palette background, time and team");
         var second = list.Items[1];
         raw.TranslatedMessage = "掩护我 [B2]";
         win.UpdateTranslation(raw);

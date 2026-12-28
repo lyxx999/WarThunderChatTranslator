@@ -712,7 +712,7 @@ namespace WarThunderChatTranslator.FloatWindow
         {
             _displayDuration = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_DisplayDuration"), 3);
             _fadeSpeed = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_FadeSpeed"), 0.5);
-            _opacity = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 20) / 100.0;
+            _opacity = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 40) / 100.0;
             _showOriginal = ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowOriginal"));
             // 阵营标识（[友军]/[所有人] 前缀）默认开：与游戏内聊天一致
             _showChannelTag = ApplicationConfig.GetSettings("FloatWindow_ShowChannelTag") == null
@@ -763,10 +763,10 @@ namespace WarThunderChatTranslator.FloatWindow
                 _lineSpacing,
                 new FloatPalette
                 {
-                    AllyBrush = ParseBrush(ApplicationConfig.GetSettings("AllyFontColor"), "#FF5472F2"),
+                    AllyBrush = ParseBrush(ApplicationConfig.GetSettings("AllyFontColor"), "#FF527AFF"),
                     EnemyBrush = ParseBrush(ApplicationConfig.GetSettings("EnemyFontColor"), "#FFF25A54"),
                     SystemBrush = ParseBrush(ApplicationConfig.GetSettings("SystemFontColor"), "#FFD4A017"),
-                    NeutralBrush = ParseBrush(ApplicationConfig.GetSettings("NeutralFontColor"), "#FFB6B6B6"),
+                    NeutralBrush = ParseBrush(ApplicationConfig.GetSettings("NeutralFontColor"), "#FFC0C0C0"),
                     CoordBrush = ParseBrush(ApplicationConfig.GetSettings("CoordFontColor"), "#FF00FF50"),
                 },
                 _outlineEnabled,

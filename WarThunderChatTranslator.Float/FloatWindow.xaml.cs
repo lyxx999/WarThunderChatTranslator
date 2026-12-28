@@ -37,7 +37,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
         private double _displayDuration = 3;
         private double _fadeSpeed = 0.5;
-        private double _targetOpacity = 0.20;
+        private double _targetOpacity = 0.40;
         private bool _showOriginal;
         private bool _showChannelTag = true;
         private bool _pinned;
@@ -116,11 +116,11 @@ namespace WarThunderChatTranslator.FloatWindow
         {
             InitializeComponent();
 
-            // 游戏内实测取色：阵营色 友军 #5472F2 / 敌军 #F25A54，手打正文与时间戳 #B6B6B6
-            _allyBrush = MakeBrush("#FF5472F2");
+            // 游戏内实测取色：阵营色 友军 #527AFF / 敌军 #F25A54，手打正文与时间戳 #C0C0C0
+            _allyBrush = MakeBrush("#FF527AFF");
             _enemyBrush = MakeBrush("#FFF25A54");
             _systemBrush = MakeBrush("#FFD4A017");
-            _neutralBrush = MakeBrush("#FFB6B6B6");
+            _neutralBrush = MakeBrush("#FFC0C0C0");
             // 游戏给坐标用的标签是 <color=#FF00FF50>（ARGB 绿色）
             _coordBrush = MakeBrush("#FF00FF50");
 
@@ -262,11 +262,11 @@ namespace WarThunderChatTranslator.FloatWindow
             _originalLineHeight = OriginalFontSize + _lineSpacing;
         }
 
-        /// <summary>按当前透明度生成背景刷（#101418 + 设定不透明度）。</summary>
+        /// <summary>按当前透明度生成背景刷（黑色 + 设定不透明度）。</summary>
         private SolidColorBrush MakeBackgroundBrush()
         {
             byte a = (byte)Math.Round(_targetOpacity * 255);
-            return new SolidColorBrush(Color.FromArgb(a, 0x10, 0x14, 0x18));
+            return new SolidColorBrush(Color.FromArgb(a, 0, 0, 0));
         }
 
         /// <summary>恢复持久化的位置/尺寸；缺省落在主屏工作区右上角。</summary>
