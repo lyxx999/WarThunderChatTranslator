@@ -84,11 +84,11 @@ public sealed partial class ChatPreview : UserControl
             Lines.Children.Add(row);
         }
 
-        Line(size, ("2:14 ", normal), (tags ? "[队伍] " : "", ally), (name + ": ", first ?? ally),
-            ("掩护我，敌人在 ", first ?? normal), ("[B2]", coord));
-        if (original) Line(12, ("Cover me, enemy at [B2]", first ?? originalColor));
-        Line(size, ("2:19 ", normal), (tags ? "[全体] " : "", enemy), ("Falcon: ", second ?? enemy), ("打得漂亮！", second ?? normal));
-        if (original) Line(12, ("Nice shot!", second ?? originalColor));
+        Line(size, ("2:14 ", normal), (tags ? "[队伍] " : "", first ?? ally), (name + ": ", first ?? ally),
+            ("掩护我，敌人在 ", normal), ("[B2]", coord));
+        if (original) Line(12, ("Cover me, enemy at [B2]", originalColor));
+        Line(size, ("2:19 ", normal), (tags ? "[全体] " : "", second ?? enemy), ("Falcon: ", second ?? enemy), ("打得漂亮！", normal));
+        if (original) Line(12, ("Nice shot!", originalColor));
         Line(size, ("2:24 ", normal), ("系统: 我方已占领 A 点", system));
     }
 }

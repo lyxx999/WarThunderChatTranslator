@@ -488,7 +488,7 @@ namespace WarThunderChatTranslator.Pages
             ResetColor("NeutralFontColor", "#FFB6B6B6", NeutralColorPreview, b => NeutralPreviewBrush = b);
 
         private void Coord_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("CoordFontColor", "#50FF00FF", CoordColorPreview, b => CoordPreviewBrush = b);
+            ResetColor("CoordFontColor", "#FF00FF50", CoordColorPreview, b => CoordPreviewBrush = b);
 
         private void OutlineColor_Reset_Click(object sender, RoutedEventArgs e) =>
             ResetColor("FloatWindow_OutlineColor", "#FFFFFFFF", OutlineColorPreview, b => OutlinePreviewBrush = b);

@@ -34,7 +34,7 @@ class LiveChatTests
         var win = new FloatWindow { Left = -16000, Top = -16000, PlayerColor = colors.Match };
         win.ApplySettings(4, .3, .2, true, true, true, 15, "Segoe UI", "normal",
             0, new FloatPalette(), true, "#FF101010", 1);
-        var raw = new ChatMessage { Id=1, Sender="Ace_77", Mode="Team", Msg="cover me [B2]" };
+        var raw = new ChatMessage { Id=1, Time=34, Sender="Ace_77", Mode="Team", Msg="cover me [B2]" };
         var other = new ChatMessage { Id=2, Sender="Other", Msg="收到" };
         win.UpdateMessages(new[] {raw, other});
         win.UpdateLayout();
@@ -43,10 +43,11 @@ class LiveChatTests
         Check(item.Line.Contains(raw.Msg) && item.OriginalVisibility == Visibility.Collapsed, "immediate source, no duplicate");
         Check(item.Segments.Single(s => s.Text.Contains("Ace_77")).Brush.ToString() == "#FFFFA120" &&
               item.Segments[0].Brush.ToString() != "#FFFFA120" &&
-              item.Segments.Single(s => s.Text.Contains("cover me")).Brush == item.PlayerBrush &&
+              item.Segments.Single(s => s.Text.Contains("[Team]")).Brush == item.PlayerBrush &&
+              item.Segments.Single(s => s.Text.Contains("cover me")).Brush != item.PlayerBrush &&
               item.PlayerBrush.ToString() == "#FFFFA120" &&
-              item.Segments.Single(s => s.Text == "[B2]").Brush != item.PlayerBrush &&
-              ((FloatMessageItem)list.Items[1]).PlayerBrush == null, "player name and message, channel and unmatched preserved");
+              item.Segments.Single(s => s.Text == "[B2]").Brush.ToString() == "#FF00FF50" &&
+              ((FloatMessageItem)list.Items[1]).PlayerBrush == null, "player channel and name only");
         var second = list.Items[1];
         raw.TranslatedMessage = "掩护我 [B2]";
         win.UpdateTranslation(raw);
@@ -57,8 +58,17 @@ class LiveChatTests
         Dispatcher.PushFrame(frame);
         Check(item.Line.Contains(raw.TranslatedMessage) && item.OriginalVisibility == Visibility.Visible &&
               item.OriginalLine == raw.Msg &&
-              item.Segments.Single(s => s.Text.Contains("掩护我")).Brush == item.PlayerBrush, "row updated after fade, original retained");
+              item.Segments.Single(s => s.Text.Contains("掩护我")).Brush != item.PlayerBrush, "row updated after fade, original retained");
         Check(ReferenceEquals(second, list.Items[1]), "other row unchanged");
+        win.UpdateMessages(new[] {
+            new ChatMessage { Id=3, Sender="Ace_77", Mode="友军", Msg="空袭警报！", Radio=true },
+            new ChatMessage { Id=4, Sender="Other", Mode="友军", Msg="收到！", Radio=true }
+        });
+        var radio = (FloatMessageItem)list.Items[0];
+        var ally = (FloatMessageItem)list.Items[1];
+        Check(radio.Segments[0].Brush == radio.PlayerBrush && radio.Segments[1].Brush == radio.PlayerBrush &&
+              radio.Segments.Last().Brush == ally.Segments[0].Brush &&
+              radio.Segments.Last().Brush != radio.PlayerBrush, "radio text retains team color");
         win.ClearMessages();
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");

@@ -103,7 +103,7 @@ namespace WarThunderChatTranslator
                 { "EnemyFontColor", "#FFF25A54" },
                 { "SystemFontColor", "#FFD4A017" },
                 { "NeutralFontColor", "#FFB6B6B6" },
-                { "CoordFontColor", "#50FF00FF" },
+                { "CoordFontColor", "#FF00FF50" },
                 { "Theme", "Default" },
                 { "CustomAI_BaseUrl", "" },
                 { "CustomAI_ApiKey", "" },
@@ -145,6 +145,7 @@ namespace WarThunderChatTranslator
             MigrateSettingIfUnchanged("AllyFontColor", "#FF5BC0DE", "#FF5472F2");
             MigrateSettingIfUnchanged("EnemyFontColor", "#FFD9534F", "#FFF25A54");
             MigrateSettingIfUnchanged("SystemFontColor", "#FF856404", "#FFD4A017");
+            MigrateSettingIfUnchanged("CoordFontColor", "#50FF00FF", "#FF00FF50");
             // 背景 85% 在游戏画面上太像一块面板，默认降到 20%（设置页可一键恢复）
             MigrateSettingIfUnchanged("FloatWindow_Opacity", "85", "20");
 

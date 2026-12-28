@@ -120,8 +120,8 @@ namespace WarThunderChatTranslator.FloatWindow
             _enemyBrush = MakeBrush("#FFF25A54");
             _systemBrush = MakeBrush("#FFD4A017");
             _neutralBrush = MakeBrush("#FFB6B6B6");
-            // 游戏给坐标用的标签是 <color=#FF00FF50>（Unity 的 #RRGGBBAA：品红 + 0x50 透明度）
-            _coordBrush = MakeBrush("#50FF00FF");
+            // 游戏给坐标用的标签是 <color=#FF00FF50>（ARGB 绿色）
+            _coordBrush = MakeBrush("#FF00FF50");
 
             _displayTimer.Tick += DisplayTimer_Tick;
 
@@ -559,8 +559,8 @@ namespace WarThunderChatTranslator.FloatWindow
 
         /// <summary>
         /// 拼一行：时间 [频道] 名字: 正文，逐段取色（对齐游戏内聊天）。
-        /// 频道用阵营色，玩家规则覆盖昵称与正文。
-        /// 未命中时无线电用阵营色，手打消息用中性色。
+        /// 玩家规则仅覆盖频道与昵称，正文保持游戏配色。
+        /// 无线电用阵营色，手打消息用中性色。
         /// 正文里的网格坐标再单独拆一段，用「坐标颜色」（游戏里坐标是被单独包了色标签的）。
         /// </summary>
         private List<FloatSegment> BuildSegments(ChatMessage m, Brush playerBrush)
@@ -579,12 +579,12 @@ namespace WarThunderChatTranslator.FloatWindow
             string mode = (m.Mode ?? string.Empty).Trim();
             if (_showChannelTag && mode.Length > 0)
             {
-                segments.Add(MakeSegment($"[{mode}] ", senderBrush));
+                segments.Add(MakeSegment($"[{mode}] ", playerBrush ?? senderBrush));
             }
 
             string sender = string.IsNullOrEmpty(m.Sender) ? "系统" : m.Sender;
             segments.Add(MakeSegment($"{sender}: ", playerBrush ?? senderBrush));
-            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, playerBrush ?? bodyBrush);
+            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, bodyBrush);
             return segments;
         }
 
