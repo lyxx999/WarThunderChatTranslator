@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../../WarThunderChatTranslator/Assets/Fonts/*.ttf" Link="Assets/Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../WarThunderChatTranslator.Float/WarThunderChatTranslator.Float.csproj" />
     <Compile Include="../../WarThunderChatTranslator/Helpers/LiveTranslations.cs" />
     <Compile Include="../../WarThunderChatTranslator/Helpers/ModelFallback.cs" />

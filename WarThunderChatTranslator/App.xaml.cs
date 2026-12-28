@@ -96,7 +96,7 @@ namespace WarThunderChatTranslator
                 { "LastUpdateCheckDate", "从未" },
                 { "TranslateAPI", "Microsoft" },
                 { "TargetLanguage", "zh-CN" },
-                { "FontFamily", "Microsoft YaHei" },
+                { "FontFamily", FloatWindow.FloatWindow.NativeFontName },
                 { "FontSize", "16" },
                 { "FontStyle", "normal" },
                 { "AllyFontColor", "#FF527AFF" },

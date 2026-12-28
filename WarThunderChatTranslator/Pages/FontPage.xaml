@@ -44,9 +44,6 @@
                                 </labs:SettingsCard.HeaderIcon>
                                 <ComboBox
                                     x:Name="FontFamilyPanel"
-                                    DisplayMemberPath="Item1"
-                                    ItemsSource="{x:Bind Fonts}"
-                                    SelectedValuePath="Item2"
                                     SelectionChanged="FontFamilyPanel_SelectionChanged" />
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="文字大小">

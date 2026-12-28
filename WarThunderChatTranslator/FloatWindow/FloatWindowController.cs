@@ -746,7 +746,7 @@ namespace WarThunderChatTranslator.FloatWindow
                 fontSize = 16;
             }
 
-            string fontName = ApplicationConfig.GetSettings("FontFamily") ?? "Microsoft YaHei";
+            string fontName = ApplicationConfig.GetSettings("FontFamily") ?? FloatWindow.NativeFontName;
             string fontStyle = ApplicationConfig.GetSettings("FontStyle") ?? "normal";
             // 文字颜色统一来自「字体和样式」页
             _window.PlayerColor = ChatService.NameColor;

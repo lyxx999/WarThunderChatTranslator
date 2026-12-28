@@ -102,6 +102,31 @@ class LiveChatTests
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(list).DpiScaleY;
         Console.WriteLine($"row pitch {pitch} DIP, {pitch * dpi} px at scale {dpi}");
         Check(Math.Abs(pitch - 20) < .51, "seven chat rows use spacing once");
+        win.ApplySettings(4, .3, .4, false, true, true, 16, FloatWindow.NativeFontName, "normal",
+            4, palette, false, "#44101010", 1);
+        var actualFont = System.Windows.Documents.TextElement.GetFontFamily(list);
+        var drawing = new System.Windows.Media.DrawingGroup();
+        using (var dc = drawing.Open())
+        {
+            var text = new System.Windows.Media.FormattedText("0:31 Ace 空袭警报",
+                System.Globalization.CultureInfo.GetCultureInfo("zh-CN"), FlowDirection.LeftToRight,
+                new System.Windows.Media.Typeface(actualFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+                16, System.Windows.Media.Brushes.White, dpi);
+            dc.DrawText(text, new Point());
+        }
+        System.Collections.Generic.IEnumerable<System.Windows.Media.GlyphRunDrawing> Glyphs(System.Windows.Media.Drawing d)
+        {
+            if (d is System.Windows.Media.GlyphRunDrawing run) yield return run;
+            if (d is System.Windows.Media.DrawingGroup group)
+                foreach (var glyph in group.Children.SelectMany(Glyphs)) yield return glyph;
+        }
+        var faces = Glyphs(drawing)
+            .SelectMany(g => g.GlyphRun.GlyphTypeface.FamilyNames.Values).Distinct().ToList();
+        Console.WriteLine("Rendered fonts: " + string.Join(", ", faces));
+        Check(faces.Contains("PT Sans") && faces.Contains("Microsoft YaHei"), "native Latin and Chinese glyphs");
+        win.ApplySettings(4, .3, .4, false, true, true, 16, "Segoe UI", "normal",
+            4, palette, false, "#44101010", 1);
+        Check(System.Windows.Documents.TextElement.GetFontFamily(list).Source == "Segoe UI", "custom font restored");
         win.ClearMessages();
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");

@@ -24,6 +24,10 @@ namespace WarThunderChatTranslator.FloatWindow
     /// </summary>
     public partial class FloatWindow : System.Windows.Window
     {
+        public const string NativeFontName = "战雷原生字体";
+        private static readonly FontFamily NativeFont = new(
+            new Uri(AppContext.BaseDirectory), "./Assets/Fonts/#PT Sans, Microsoft YaHei");
+
         private const double MinFloatWidth = 220;
         private const double MinFloatHeight = 110;
         private const double HitZone = 12;
@@ -184,7 +188,8 @@ namespace WarThunderChatTranslator.FloatWindow
             {
                 try
                 {
-                    TextElement.SetFontFamily(ContentGrid, new FontFamily(fontFamilyName));
+                    TextElement.SetFontFamily(ContentGrid, fontFamilyName == NativeFontName
+                        ? NativeFont : new FontFamily(fontFamilyName));
                 }
                 catch
                 {

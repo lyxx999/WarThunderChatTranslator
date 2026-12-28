@@ -31,7 +31,6 @@ namespace WarThunderChatTranslator.Pages
         /// <summary>行间距滑块与数字输入框的回写防环标记。</summary>
         private bool _syncingLineSpacing;
 
-        public List<Tuple<string, FontFamily>> Fonts { get; set; }
 
         public FontPage()
         {
@@ -381,24 +380,19 @@ namespace WarThunderChatTranslator.Pages
             }
         }
 
-        public async Task LoadFontFamilies()
+        private void LoadFontFamilies()
         {
-            Fonts = FontHelper.GetFontFamilies()
-                .Select(fontFamily => new Tuple<string, FontFamily>(fontFamily.Source, fontFamily))
-                .ToList();
-
-            string fontFamilySetting = ApplicationConfig.GetSettings("FontFamily");
-            if (fontFamilySetting != null)
-            {
-                FontFamilyPanel.SelectedIndex = Fonts.FindIndex(f => f.Item1 == fontFamilySetting);
-            }
+            const string native = FloatWindow.FloatWindow.NativeFontName;
+            var names = FontHelper.GetFontFamilies().Select(font => font.Source).Prepend(native).ToList();
+            FontFamilyPanel.ItemsSource = names;
+            FontFamilyPanel.SelectedItem = ApplicationConfig.GetSettings("FontFamily") ?? native;
         }
 
         private void FontFamilyPanel_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (FontFamilyPanel.SelectedValue is FontFamily selectedFontFamily)
+            if (FontFamilyPanel.SelectedItem is string name && name != ApplicationConfig.GetSettings("FontFamily"))
             {
-                ApplicationConfig.SaveSettings("FontFamily", selectedFontFamily.Source);
+                ApplicationConfig.SaveSettings("FontFamily", name);
                 NotifyFloatWindow();
             }
         }

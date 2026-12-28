@@ -48,12 +48,17 @@ public sealed partial class ChatPreview : UserControl
         var original = GetSettings("FloatWindow_ShowOriginal") == "true";
         var stroke = GetSettings("FloatWindow_Outline") == "true" ? Number("FloatWindow_OutlineWidth", 1) : 0;
         var outline = ColorOf(GetSettings("FloatWindow_OutlineColor"));
-        var family = new FontFamily(GetSettings("FontFamily") ?? "Microsoft YaHei");
+        var nameSetting = GetSettings("FontFamily") ?? FloatWindow.FloatWindow.NativeFontName;
+        bool native = nameSetting == FloatWindow.FloatWindow.NativeFontName;
+        var family = new FontFamily(native ? "Microsoft YaHei" : nameSetting);
         var weight = GetSettings("FontStyle") switch
         {
             "lighter" => FontWeights.Light, "bold" => FontWeights.Bold,
             "bolder" => FontWeights.ExtraBold, _ => FontWeights.Normal
         };
+        var latin = native ? new FontFamily(weight.Weight >= 700
+            ? "ms-appx:///Assets/Fonts/PT_Sans-Web-Bold.ttf#PT Sans"
+            : "ms-appx:///Assets/Fonts/PT_Sans-Web-Regular.ttf#PT Sans") : null;
         Lines.Children.Clear();
         Lines.Background = new SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = opacity / 100 };
         Details.Text = $"{size:0.#} px  ·  背景 {opacity:0}%";
@@ -77,7 +82,19 @@ public sealed partial class ChatPreview : UserControl
                     RenderTransform = new TranslateTransform { X = x, Y = y }
                 };
                 foreach (var (text, color) in parts)
-                    if (text.Length > 0) label.Inlines.Add(new Run { Text = text, Foreground = tint ?? color });
+                {
+                    if (text.Length == 0) continue;
+                    if (!native)
+                    {
+                        label.Inlines.Add(new Run { Text = text, Foreground = tint ?? color });
+                        continue;
+                    }
+                    // Keep Chinese punctuation with YaHei and ASCII punctuation with PT Sans.
+                    foreach (System.Text.RegularExpressions.Match span in
+                        System.Text.RegularExpressions.Regex.Matches(text, @"[\u0000-\u052F]+|[^\u0000-\u052F]+"))
+                        label.Inlines.Add(new Run { Text = span.Value, Foreground = tint ?? color,
+                            FontFamily = span.Value[0] <= 0x052F ? latin : family });
+                }
                 row.Children.Add(label);
             }
             if (stroke > 0)

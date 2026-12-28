@@ -4,7 +4,7 @@
 
 [下载安装包](https://github.com/lyxx999/WarThunderChatTranslator/releases/latest) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/lyxx999/WarThunderChatTranslator/issues)
 
-> **版本说明**　本文介绍 `main` 分支的 `v1.0.6.45` 功能。Git 标签对应源码版本，安装包以 Releases 中实际提供的 ZIP 为准。如果下载页显示的版本较早，部分菜单和功能可能尚未提供。
+> **版本说明**　本文介绍 `main` 分支的 `v1.0.6.46` 功能。Git 标签对应源码版本，安装包以 Releases 中实际提供的 ZIP 为准。如果下载页显示的版本较早，部分菜单和功能可能尚未提供。
 
 ![游戏内效果示例，左上为翻译浮窗，左下为游戏聊天](https://github.com/user-attachments/assets/e1b94488-a1f8-423c-8afa-a73a68a46f26)
 
@@ -60,7 +60,7 @@
 
 ## 游戏内浮窗
 
-默认字体为微软雅黑常规体，字号 16，行间距 4，在 125% 缩放下行高为 25 像素。浮窗默认使用 40% 不透明度的黑色背景。友军蓝为 `#527AFF`，时间和中性正文为 `#C0C0C0`，新建玩家颜色规则默认使用金色 `#DDA339`。
+默认使用「战雷原生字体」，英文和数字使用随应用提供的 [PT Sans](https://github.com/google/fonts/tree/main/ofl/ptsans)，中文使用系统微软雅黑。PT Sans 的[许可文件](WarThunderChatTranslator/Assets/Fonts/OFL.txt)随字体一起分发。默认字号 16，行间距 4，在 125% 缩放下行高为 25 像素。浮窗默认使用 40% 不透明度的黑色背景。友军蓝为 `#527AFF`，时间和中性正文为 `#C0C0C0`，新建玩家颜色规则默认使用金色 `#DDA339`。
 
 | 操作 | 效果 |
 | --- | --- |
