@@ -224,7 +224,7 @@
                                         ToolTipService.ToolTip="恢复为 #50FF00FF（游戏内坐标色：品红 + 31% 不透明度）" />
                                 </StackPanel>
                             </labs:SettingsCard>
-                            <labs:SettingsCard MaxWidth="2000" Header="玩家昵称颜色"
+                            <labs:SettingsCard MaxWidth="2000" Header="玩家昵称和消息颜色"
                                 Description="按顺序匹配，忽略大小写。输入正则后按回车或移开焦点保存。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xE77B;" />

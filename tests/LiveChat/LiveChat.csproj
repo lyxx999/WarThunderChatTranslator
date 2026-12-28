@@ -9,5 +9,6 @@
     <Compile Include="../../WarThunderChatTranslator/Helpers/LiveTranslations.cs" />
     <Compile Include="../../WarThunderChatTranslator/Helpers/ModelFallback.cs" />
     <Compile Include="../../WarThunderChatTranslator/Helpers/PlayerColors.cs" />
+    <Compile Include="../../WarThunderChatTranslator/FloatWindow/ChatPoller.cs" />
   </ItemGroup>
 </Project>

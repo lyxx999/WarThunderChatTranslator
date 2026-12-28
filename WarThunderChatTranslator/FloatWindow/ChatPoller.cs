@@ -155,10 +155,17 @@ namespace WarThunderChatTranslator.FloatWindow
                 // 对局状态探测必须在本轮无条件执行（退出对局后聊天缓冲为空，
                 // 若放在消息处理之后会被提前 return 跳过）
                 await boundary;
-                var probes = Task.WhenAll(ProbeVehicleKindAsync(), ProbeSelfSpawnedAsync());
-                PublishRaw(messages);
-                await probes;
+                var vehicle = ProbeVehicleKindAsync();
+                var spawn = ProbeSelfSpawnedAsync();
+
+                // 隐藏期间先确认本轮是否已经出生，避免新消息在解除隐藏前被记为已见。
+                // 正常战斗时仍立即显示原文，不等载具和地图接口。
+                bool waitForSpawn = _spawnGate;
+                if (!waitForSpawn) PublishRaw(messages);
+                await spawn;
                 SyncSpawnGate();
+                if (waitForSpawn) PublishRaw(messages);
+                await vehicle;
             }
             catch
             {

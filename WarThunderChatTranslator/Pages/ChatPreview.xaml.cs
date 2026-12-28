@@ -54,8 +54,11 @@ public sealed partial class ChatPreview : UserControl
         Lines.Children.Clear();
         Lines.Background = new SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = opacity / 100 };
         Details.Text = $"{size:0.#} px  ·  背景 {opacity:0}%";
-        Brush Nick(string nick, Brush fallback) =>
-            ChatService.NameColor(nick) is string color ? ColorOf(color) : fallback;
+        Brush Player(string nick) =>
+            ChatService.NameColor(nick) is string color ? ColorOf(color) : null;
+        var first = Player(name);
+        var second = Player("Falcon");
+        var originalColor = ColorOf("#80FFFFFF");
 
         void Line(double fontSize, params (string Text, Brush Color)[] parts)
         {
@@ -81,11 +84,11 @@ public sealed partial class ChatPreview : UserControl
             Lines.Children.Add(row);
         }
 
-        Line(size, ("2:14 ", normal), (tags ? "[队伍] " : "", ally), (name + ": ", Nick(name, ally)),
-            ("掩护我，敌人在 ", normal), ("[B2]", coord));
-        if (original) Line(12, ("Cover me, enemy at [B2]", normal));
-        Line(size, ("2:19 ", normal), (tags ? "[全体] " : "", enemy), ("Falcon: ", Nick("Falcon", enemy)), ("打得漂亮！", normal));
-        if (original) Line(12, ("Nice shot!", normal));
+        Line(size, ("2:14 ", normal), (tags ? "[队伍] " : "", ally), (name + ": ", first ?? ally),
+            ("掩护我，敌人在 ", first ?? normal), ("[B2]", coord));
+        if (original) Line(12, ("Cover me, enemy at [B2]", first ?? originalColor));
+        Line(size, ("2:19 ", normal), (tags ? "[全体] " : "", enemy), ("Falcon: ", second ?? enemy), ("打得漂亮！", second ?? normal));
+        if (original) Line(12, ("Nice shot!", second ?? originalColor));
         Line(size, ("2:24 ", normal), ("系统: 我方已占领 A 点", system));
     }
 }

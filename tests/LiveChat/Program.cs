@@ -42,7 +42,11 @@ class LiveChatTests
         var item = (FloatMessageItem)list.Items[0];
         Check(item.Line.Contains(raw.Msg) && item.OriginalVisibility == Visibility.Collapsed, "immediate source, no duplicate");
         Check(item.Segments.Single(s => s.Text.Contains("Ace_77")).Brush.ToString() == "#FFFFA120" &&
-              item.Segments[0].Brush.ToString() != "#FFFFA120", "name color only");
+              item.Segments[0].Brush.ToString() != "#FFFFA120" &&
+              item.Segments.Single(s => s.Text.Contains("cover me")).Brush == item.PlayerBrush &&
+              item.PlayerBrush.ToString() == "#FFFFA120" &&
+              item.Segments.Single(s => s.Text == "[B2]").Brush != item.PlayerBrush &&
+              ((FloatMessageItem)list.Items[1]).PlayerBrush == null, "player name and message, channel and unmatched preserved");
         var second = list.Items[1];
         raw.TranslatedMessage = "掩护我 [B2]";
         win.UpdateTranslation(raw);
@@ -52,12 +56,42 @@ class LiveChatTests
         timer.Start();
         Dispatcher.PushFrame(frame);
         Check(item.Line.Contains(raw.TranslatedMessage) && item.OriginalVisibility == Visibility.Visible &&
-              item.OriginalLine == raw.Msg, "row updated after fade, original retained");
+              item.OriginalLine == raw.Msg &&
+              item.Segments.Single(s => s.Text.Contains("掩护我")).Brush == item.PlayerBrush, "row updated after fade, original retained");
         Check(ReferenceEquals(second, list.Items[1]), "other row unchanged");
         win.ClearMessages();
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");
         win.Close();
+        SpawnTransition();
+    }
+
+    static void SpawnTransition()
+    {
+        var window = new FloatWindow { Left = -16000, Top = -16000 };
+        var poller = new ChatPoller();
+        poller.SpawnGateChanged += window.SetSpawnHidden;
+        poller.MessagesReceived += window.UpdateMessages;
+        var tick = typeof(ChatPoller).GetMethod("TickAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        void Poll() => ((Task)tick.Invoke(poller, null)).GetAwaiter().GetResult();
+        Poll();
+        Poll();
+        ChatService.Count = 1;
+        Poll();
+        Check(!window.IsVisible && poller.SpawnGateHidden, "selection suppresses auto popup");
+        window.SetHoldVisible(true);
+        Check(window.IsVisible, "Alt peek during selection");
+        window.SetHoldVisible(false);
+        ChatService.Spawned = true;
+        ChatService.Count++;
+        Poll();
+        Poll();
+        Check(window.IsVisible, "new chat on spawn tick opens overlay");
+        window.HideNow();
+        Poll();
+        Check(!window.IsVisible, "same chat does not reopen overlay");
+        window.Close();
     }
 
     static async Task FallbackTests()

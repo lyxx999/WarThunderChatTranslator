@@ -304,10 +304,12 @@ namespace WarThunderChatTranslator.FloatWindow
 
             foreach (var m in pool) // 时间序、最新在最后
             {
-                var segments = BuildSegments(m);
+                var playerBrush = PlayerColor?.Invoke(m.Sender) is string color ? MakeBrush(color) : null;
+                var segments = BuildSegments(m, playerBrush);
                 items.Add(new FloatMessageItem
                 {
                     Message = m,
+                    PlayerBrush = playerBrush,
                     Segments = segments,
                     Line = string.Concat(segments.Select(s => s.Text)),
                     OriginalLine = m.Msg,
@@ -415,7 +417,7 @@ namespace WarThunderChatTranslator.FloatWindow
             var container = MessageList.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
             void Replace()
             {
-                var segments = BuildSegments(row);
+                var segments = BuildSegments(row, item.PlayerBrush);
                 item.Replace(segments, string.Concat(segments.Select(s => s.Text)), OriginalVisibilityFor(row));
                 if (!_userScrolledUp && IsVisible)
                     Dispatcher.BeginInvoke(new Action(ScrollToBottom), DispatcherPriority.Background);
@@ -557,11 +559,11 @@ namespace WarThunderChatTranslator.FloatWindow
 
         /// <summary>
         /// 拼一行：时间 [频道] 名字: 正文，逐段取色（对齐游戏内聊天）。
-        /// 频道用阵营色，昵称可单独覆盖；正文只有无线电快捷指令跟阵营同色，
-        /// 玩家手打的消息正文一律中性色（游戏里那条偏白的 #B6B6B6）；
+        /// 频道用阵营色，玩家规则覆盖昵称与正文。
+        /// 未命中时无线电用阵营色，手打消息用中性色。
         /// 正文里的网格坐标再单独拆一段，用「坐标颜色」（游戏里坐标是被单独包了色标签的）。
         /// </summary>
-        private List<FloatSegment> BuildSegments(ChatMessage m)
+        private List<FloatSegment> BuildSegments(ChatMessage m, Brush playerBrush)
         {
             bool systemMsg = string.IsNullOrEmpty(m.Sender) && m.Enemy;
             var senderBrush = systemMsg ? _systemBrush : (m.Enemy ? _enemyBrush : _allyBrush);
@@ -581,9 +583,8 @@ namespace WarThunderChatTranslator.FloatWindow
             }
 
             string sender = string.IsNullOrEmpty(m.Sender) ? "系统" : m.Sender;
-            var color = PlayerColor?.Invoke(m.Sender);
-            segments.Add(MakeSegment($"{sender}: ", color == null ? senderBrush : MakeBrush(color)));
-            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, bodyBrush);
+            segments.Add(MakeSegment($"{sender}: ", playerBrush ?? senderBrush));
+            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, playerBrush ?? bodyBrush);
             return segments;
         }
 

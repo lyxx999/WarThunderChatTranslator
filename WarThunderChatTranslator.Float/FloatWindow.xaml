@@ -125,7 +125,7 @@
                                            LineHeight="{Binding OriginalLineHeight}"
                                            Style="{StaticResource RowTextStyle}"
                                            TextWrapping="Wrap"
-                                           Foreground="#80FFFFFF"
+                                           Foreground="{Binding PlayerBrush, TargetNullValue=#80FFFFFF}"
                                            Visibility="{Binding OriginalVisibility}" />
                             </StackPanel>
                         </DataTemplate>
