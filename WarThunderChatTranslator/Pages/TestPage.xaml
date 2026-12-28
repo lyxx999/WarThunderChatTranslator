@@ -5,60 +5,61 @@
     x:Class="WarThunderChatTranslator.Pages.TestPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:converters="using:WarThunderChatTranslator.Converters"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:labs="using:WinUICommunity"
-    xmlns:local="using:WarThunderChatTranslator.Pages"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Background="Transparent"
-    mc:Ignorable="d">
-    <Grid Padding="20,0,0,0" RowSpacing="24">
+    Background="Transparent">
+    <Grid Padding="20,40,20,20" RowSpacing="12" SizeChanged="Results_SizeChanged">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock
-            x:Name="Header"
-            Margin="0,44,0,0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
-            AutomationProperties.HeadingLevel="1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            Text="翻译测试" />
-
-        <Grid Grid.Row="1" Padding="0,0,20,20" RowSpacing="10" SizeChanged="Results_SizeChanged">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-                <labs:SettingsCard Header="预制翻译测试" Description="按顺序调用当前接口。参考要点供人工比对。">
-                    <labs:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xf87b;" />
-                    </labs:SettingsCard.HeaderIcon>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ComboBox x:Name="TestSuite" AutomationProperties.Name="测试语料" />
-                        <Button x:Name="RunTests" Click="RunTests_Click" Content="开始测试" />
-                    </StackPanel>
-                </labs:SettingsCard>
-            <Grid Grid.Row="1" ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="TestStatus" TextWrapping="Wrap" VerticalAlignment="Center" />
-                <Button x:Name="Export" Grid.Column="1" Content="导出 JSON" Click="Export_Click" IsEnabled="False" />
-            </Grid>
-            <StackPanel Grid.Row="2" Spacing="6">
-                <ProgressBar x:Name="Progress" Minimum="0" Maximum="1" Visibility="Collapsed" />
-                <StackPanel x:Name="Headings" Margin="0,0,14,0" />
-            </StackPanel>
-                <ScrollViewer x:Name="TestScroll" Grid.Row="3" Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="TestRows" Spacing="6" />
-                </ScrollViewer>
+        <Grid>
+            <TextBlock VerticalAlignment="Center" AutomationProperties.HeadingLevel="1"
+                       Style="{StaticResource TitleTextBlockStyle}" Text="预制翻译测试" />
+            <Button x:Name="Export" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Content="导出 JSON" Click="Export_Click" IsEnabled="False" />
         </Grid>
+
+        <Border Grid.Row="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                CornerRadius="8" Padding="14,12">
+            <StackPanel Spacing="10">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0.85*" />
+                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ComboBox x:Name="ModePicker" Header="测试模式" HorizontalAlignment="Stretch">
+                        <x:String>整体翻译服务</x:String>
+                        <x:String>单个模型</x:String>
+                        <x:String>对比全部模型</x:String>
+                    </ComboBox>
+                    <ComboBox x:Name="TestSuite" Header="测试语料" Grid.Column="1" HorizontalAlignment="Stretch" />
+                    <Button x:Name="RunTests" Grid.Column="2" VerticalAlignment="Bottom" MinWidth="108"
+                            HorizontalAlignment="Stretch" Click="RunTests_Click" Content="开始测试"
+                            Style="{StaticResource AccentButtonStyle}" />
+                </Grid>
+                <ComboBox x:Name="ModelPicker" Header="指定模型" Visibility="Collapsed"
+                          HorizontalAlignment="Stretch" PlaceholderText="请先添加模型" />
+                <TextBlock x:Name="PlanHint" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+        <StackPanel Grid.Row="2" Spacing="6">
+            <ProgressBar x:Name="Progress" Minimum="0" Maximum="1" Visibility="Collapsed" />
+            <TextBlock x:Name="TestStatus" TextWrapping="Wrap" Text="参考要点用于人工核对译文。请求成功不代表翻译准确。" />
+        </StackPanel>
+        <ScrollViewer x:Name="TestScroll" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10" Margin="0,0,14,0">
+                <StackPanel x:Name="Summary" Spacing="6" />
+                <StackPanel x:Name="TestRows" Spacing="10" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

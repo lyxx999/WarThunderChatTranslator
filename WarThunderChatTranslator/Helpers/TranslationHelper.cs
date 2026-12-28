@@ -72,38 +72,71 @@ namespace WarThunderChatTranslator.Helpers
         {
             string api = ApplicationConfig.GetSettings("TranslateAPI");
             translator = null;
-            ModelLabel = api;
             Latest = null;
-            if (api == "CustomAI")
-            {
-                var profiles = ModelProfile.Load().Where(p => p.Enabled).ToArray();
-                if (profiles.Length == 0) { ModelLabel = "未启用模型"; return; }
-                var models = profiles.Select((p, i) =>
-                    CreateService(p, profiles.Length == 1 ? 0 : i + 1)).ToArray();
-                ModelLabel = string.Join(" → ", profiles.Select(p => p.Model));
-                if (models.Length == 1)
-                {
-                    translator = (text, language, _) => models[0](text, language);
-                    return;
-                }
+            var profiles = api == "CustomAI" ? ModelProfile.Load().Where(p => p.Enabled).ToArray() : null;
+            ModelLabel = profiles == null ? api : profiles.Length == 0 ? "未启用模型"
+                : string.Join(" → ", profiles.Select(p => p.Model));
+            if (profiles?.Length == 0) return;
 
-                var fallback = new ModelFallback(models.Length);
-                TranslateRequest route = null;
-                route = (text, language, probe) => fallback.RunAsync(async i =>
-                {
-                    // A configuration change must not send outstanding messages to a removed backup.
-                    if (route != translator) throw new ModelsUnavailableException();
-                    var response = await models[i](text, language);
-                    if (string.IsNullOrWhiteSpace(response.Translation) || TargetScriptMissing(text, response.Translation, language))
-                        throw new InvalidOperationException("译文语种与目标语言不符。");
-                    return response;
-                }, probe);
-                translator = route;
-                return;
+            TranslateRequest route = null;
+            route = CreateRoute(api, profiles, () => route == translator);
+            translator = route;
+        }
+
+        // Each test run gets its own fallback cooldowns. Live translations keep their route and status.
+        private static TranslateRequest CreateRoute(string api, ModelProfile[] profiles, Func<bool> active)
+        {
+            if (api != "CustomAI")
+            {
+                var service = BuiltIn(api, false).Value;
+                return async (text, language, _) => await service.TranslateAsync(text, language);
             }
 
-            var service = BuiltIn(api, false).Value;
-            translator = async (text, language, _) => await service.TranslateAsync(text, language);
+            var models = profiles.Select((p, i) =>
+                CreateService(p, profiles.Length == 1 ? 0 : i + 1)).ToArray();
+            if (models.Length == 1)
+                return (text, language, _) => models[0](text, language);
+
+            var fallback = new ModelFallback(models.Length);
+            return (text, language, probe) => fallback.RunAsync(async i =>
+            {
+                if (!active()) throw new ModelsUnavailableException();
+                var response = await models[i](text, language);
+                if (string.IsNullOrWhiteSpace(response.Translation) || TargetScriptMissing(text, response.Translation, language))
+                    throw new InvalidOperationException("译文语种与目标语言不符。");
+                return response;
+            }, probe);
+        }
+
+        internal static Func<string, Task<TestReply>> CreateTestService(ModelProfile profile, string language, Func<bool> active)
+        {
+            TranslateRequest request;
+            bool limitBuiltIn;
+            if (profile == null)
+            {
+                var api = ApplicationConfig.GetSettings("TranslateAPI");
+                var enabled = api == "CustomAI" ? ModelProfile.Load().Where(p => p.Enabled).ToArray() : null;
+                if (enabled?.Length == 0) throw new ModelsUnavailableException();
+                request = CreateRoute(api, enabled, active);
+                limitBuiltIn = enabled == null || (enabled.Length == 1 && enabled[0].IsBuiltIn);
+            }
+            else
+            {
+                // Direct tests are independent of the active API and never try another model.
+                var send = CreateService(profile, 0);
+                request = (text, target, _) => send(text, target);
+                limitBuiltIn = profile.IsBuiltIn;
+            }
+
+            return async text =>
+            {
+                var pending = request(text, language, false);
+                var result = limitBuiltIn ? await pending.WaitAsync(TimeSpan.FromSeconds(15)) : await pending;
+                if (string.IsNullOrWhiteSpace(result.Translation))
+                    throw new InvalidOperationException("空译文");
+                var passthrough = TargetScriptMissing(text, result.Translation, language);
+                return new TestReply(passthrough ? text : result.Translation, result.Service, passthrough);
+            };
         }
 
         private static Lazy<AggregateTranslator> BuiltIn(string provider, bool chained)
