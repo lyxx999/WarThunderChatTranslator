@@ -104,6 +104,12 @@ class LiveChatTests
         Check(Math.Abs(pitch - 20) < .51, "seven chat rows use spacing once");
         win.ApplySettings(4, .3, .4, false, true, true, 16, FloatWindow.NativeFontName, "normal",
             4, palette, false, "#44101010", 1);
+        win.UpdateMessages(new[] { raw });
+        var nativeRow = (FloatMessageItem)list.Items[0];
+        Check(nativeRow.InkVisibility == Visibility.Visible && Math.Abs(nativeRow.InkOffset * dpi - 1) < .01,
+            "native ink uses one physical pixel");
+        Check(nativeRow.InkSegments.First().Brush == System.Windows.Media.Brushes.Transparent,
+            "custom transparency is not doubled");
         var actualFont = System.Windows.Documents.TextElement.GetFontFamily(list);
         var drawing = new System.Windows.Media.DrawingGroup();
         using (var dc = drawing.Open())

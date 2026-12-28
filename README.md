@@ -4,7 +4,7 @@
 
 [下载安装包](https://github.com/lyxx999/WarThunderChatTranslator/releases/latest) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/lyxx999/WarThunderChatTranslator/issues)
 
-> **版本说明**　本文介绍 `main` 分支的 `v1.0.6.46` 功能。Git 标签对应源码版本，安装包以 Releases 中实际提供的 ZIP 为准。如果下载页显示的版本较早，部分菜单和功能可能尚未提供。
+> **版本说明**　本文介绍 `main` 分支的 `v1.0.6.47` 功能。Git 标签对应源码版本，安装包以 Releases 中实际提供的 ZIP 为准。如果下载页显示的版本较早，部分菜单和功能可能尚未提供。
 
 ![游戏内效果示例，左上为翻译浮窗，左下为游戏聊天](https://github.com/user-attachments/assets/e1b94488-a1f8-423c-8afa-a73a68a46f26)
 

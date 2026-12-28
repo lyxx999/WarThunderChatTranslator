@@ -71,11 +71,12 @@ public sealed partial class ChatPreview : UserControl
         void Line(double fontSize, params (string Text, Brush Color)[] parts)
         {
             var row = new Grid { Opacity = textOpacity };
-            void Layer(double x, double y, Brush tint)
+            void Layer(double x, double y, Brush tint, double strength = 1)
             {
                 var label = new TextBlock
                 {
                     FontFamily = family, FontSize = fontSize, FontWeight = weight,
+                    Opacity = strength,
                     LineHeight = Math.Max(1, fontSize + spacing),
                     LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                     TextWrapping = TextWrapping.Wrap,
@@ -89,10 +90,12 @@ public sealed partial class ChatPreview : UserControl
                         label.Inlines.Add(new Run { Text = text, Foreground = tint ?? color });
                         continue;
                     }
+                    var ink = strength < 1 && color is SolidColorBrush brush && brush.Color.A < 255
+                        ? new SolidColorBrush(Microsoft.UI.Colors.Transparent) : color;
                     // Keep Chinese punctuation with YaHei and ASCII punctuation with PT Sans.
                     foreach (System.Text.RegularExpressions.Match span in
                         System.Text.RegularExpressions.Regex.Matches(text, @"[\u0000-\u052F]+|[^\u0000-\u052F]+"))
-                        label.Inlines.Add(new Run { Text = span.Value, Foreground = tint ?? color,
+                        label.Inlines.Add(new Run { Text = span.Value, Foreground = tint ?? ink,
                             FontFamily = span.Value[0] <= 0x052F ? latin : family });
                 }
                 row.Children.Add(label);
@@ -100,6 +103,8 @@ public sealed partial class ChatPreview : UserControl
             if (stroke > 0)
                 for (int i = 0; i < 8; i++)
                     Layer(stroke * Math.Cos(i * Math.PI / 4), stroke * Math.Sin(i * Math.PI / 4), outline);
+            if (native && weight.Weight == 400 && fontSize == size)
+                Layer(1 / (XamlRoot?.RasterizationScale ?? 1), 0, null, .65);
             Layer(0, 0, null);
             Lines.Children.Add(row);
         }

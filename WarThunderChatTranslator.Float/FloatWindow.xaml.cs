@@ -55,6 +55,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
         // 文字描边
         private bool _outline;
+        private bool _enhanceNative;
         private Brush _originalBrush = MakeBrush("#80FFFFFF");
         private Color _outlineColor = Colors.White;
         private double _outlineWidth = 1;
@@ -199,6 +200,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
             // 文字样式沿用 CSS 字重名称
             TextElement.SetFontWeight(ContentGrid, ParseFontWeight(fontStyle));
+            _enhanceNative = fontFamilyName == NativeFontName && fontStyle == "normal";
 
             // 行间距：0 = 上下两排字刚好贴在一起
             _lineSpacing = Math.Max(0, Math.Min(lineSpacing, 24));
@@ -318,6 +320,7 @@ namespace WarThunderChatTranslator.FloatWindow
             double od = ow * 0.70710678; // 对角方向偏移 = 宽 / √2
             var outlineBrush = _outline ? new SolidColorBrush(_outlineColor) : null;
             var outlineVis = _outline ? Visibility.Visible : Visibility.Collapsed;
+            var pixel = 1.0 / VisualTreeHelper.GetDpi(this).DpiScaleX;
 
             foreach (var m in pool) // 时间序、最新在最后
             {
@@ -326,6 +329,8 @@ namespace WarThunderChatTranslator.FloatWindow
                 items.Add(new FloatMessageItem
                 {
                     Message = m,
+                    InkOffset = pixel,
+                    InkVisibility = _enhanceNative ? Visibility.Visible : Visibility.Collapsed,
                     PlayerBrush = playerBrush,
                     Segments = segments,
                     Line = string.Concat(segments.Select(s => s.Text)),

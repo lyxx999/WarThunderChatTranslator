@@ -26,6 +26,20 @@ namespace WarThunderChatTranslator.FloatWindow
         /// <summary>主行纯文本（= Segments 拼接），描边用它画整行单色副本</summary>
         public string Line { get; set; }
 
+        // Keep individually translucent runs at their configured alpha.
+        public IEnumerable<FloatSegment> InkSegments
+        {
+            get
+            {
+                if (InkVisibility != Visibility.Visible) yield break;
+                foreach (var segment in Segments)
+                    yield return segment.Brush is SolidColorBrush brush && brush.Color.A < 255
+                        ? new FloatSegment { Text = segment.Text, Brush = Brushes.Transparent } : segment;
+            }
+        }
+
+        public double InkOffset { get; set; }
+        public Visibility InkVisibility { get; set; }
         public Brush OriginalBrush { get; set; }
         public Brush PlayerBrush { get; set; }
 
