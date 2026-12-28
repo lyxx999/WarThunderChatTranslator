@@ -29,9 +29,9 @@
             Background="#66000000"
             BorderThickness="0">
         <Grid x:Name="ContentGrid"
-              Margin="12,10,12,10"
-              TextElement.FontSize="14"
-              TextElement.FontFamily="Segoe UI">
+              Margin="12,5,12,5"
+              TextElement.FontSize="16"
+              TextElement.FontFamily="Microsoft YaHei">
             <!-- 占位提示：固定显示但暂无消息时可见 -->
             <TextBlock x:Name="Placeholder"
                        Text="等待消息…"
@@ -48,7 +48,7 @@
                 <ItemsControl x:Name="MessageList">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Margin="{Binding RowGap}">
+                            <StackPanel>
                                 <Grid>
                                     <!-- 描边：8 方向偏移副本（关闭时 Collapsed） -->
                                     <TextBlock Text="{Binding Line}" TextWrapping="Wrap"

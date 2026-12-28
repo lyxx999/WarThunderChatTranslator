@@ -89,6 +89,19 @@ class LiveChatTests
                 ((System.Windows.Media.SolidColorBrush)row.OutlineColor).Color.A == (opacity.HasValue ? 255 : 68),
                 "text opacity " + (opacity?.ToString() ?? "restore") + ", background unchanged");
         }
+        win.ApplySettings(4, .3, .4, false, true, true, 16, "Microsoft YaHei", "normal",
+            4, palette, true, "#44101010", 1);
+        win.Width = 530;
+        win.UpdateMessages(Enumerable.Range(1, 7).Select(i => new ChatMessage {
+            Time = 31, Id = i, Mode = "友军", Sender = "Ace_77", Msg = "空袭警报！", Radio = true
+        }).ToList());
+        win.UpdateLayout();
+        double Y(int i) => ((FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(i))
+            .TranslatePoint(new Point(), list).Y;
+        var pitch = (Y(6) - Y(0)) / 6;
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(list).DpiScaleY;
+        Console.WriteLine($"row pitch {pitch} DIP, {pitch * dpi} px at scale {dpi}");
+        Check(Math.Abs(pitch - 20) < .51, "seven chat rows use spacing once");
         win.ClearMessages();
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");

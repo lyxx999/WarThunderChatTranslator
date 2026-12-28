@@ -41,14 +41,14 @@ public sealed partial class ChatPreview : UserControl
         var enemy = ColorOf(GetSettings("EnemyFontColor"));
         var system = ColorOf(GetSettings("SystemFontColor"));
         var coord = ColorOf(GetSettings("CoordFontColor"));
-        var size = Math.Clamp(Number("FontSize", 14), 1, 150);
-        var spacing = Number("FloatWindow_LineSpacing", 0);
+        var size = Math.Clamp(Number("FontSize", 16), 1, 150);
+        var spacing = Number("FloatWindow_LineSpacing", 4);
         var opacity = Math.Clamp(Number("FloatWindow_Opacity", 40), 0, 100);
         var tags = GetSettings("FloatWindow_ShowChannelTag") != "false";
         var original = GetSettings("FloatWindow_ShowOriginal") == "true";
         var stroke = GetSettings("FloatWindow_Outline") == "true" ? Number("FloatWindow_OutlineWidth", 1) : 0;
         var outline = ColorOf(GetSettings("FloatWindow_OutlineColor"));
-        var family = new FontFamily(GetSettings("FontFamily") ?? "Segoe UI");
+        var family = new FontFamily(GetSettings("FontFamily") ?? "Microsoft YaHei");
         var weight = GetSettings("FontStyle") switch
         {
             "lighter" => FontWeights.Light, "bold" => FontWeights.Bold,

@@ -46,7 +46,7 @@ namespace WarThunderChatTranslator.FloatWindow
         private bool _outlineEnabled;
         private string _outlineColor = "#FFFFFFFF";
         private double _outlineWidth = 1;
-        private double _lineSpacing; // 行间距（像素，加在字体自然行高之上，0=默认）
+        private double _lineSpacing; // 行间距（加在字号之上，仅计一次）
         private string _clearMode = "exit"; // "exit"=退出对局立即清空，"next"=下一局开始时清空
         private bool _enterTogglePin = true; // 长按回车切换浮窗固定显示（仅游戏前台时生效）
         private int _enterHoldMs = EnterHoldWatcher.DefaultHoldThresholdMs; // 长按回车判定阈值
@@ -721,7 +721,7 @@ namespace WarThunderChatTranslator.FloatWindow
             _outlineEnabled = ParseBool(ApplicationConfig.GetSettings("FloatWindow_Outline"));
             _outlineColor = ApplicationConfig.GetSettings("FloatWindow_OutlineColor") ?? "#FFFFFFFF";
             _outlineWidth = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_OutlineWidth"), 1);
-            _lineSpacing = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_LineSpacing"), 0);
+            _lineSpacing = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_LineSpacing"), 4);
             _clearMode = ApplicationConfig.GetSettings("FloatWindow_ClearMode") ?? "exit";
             _enterTogglePin = ApplicationConfig.GetSettings("FloatWindow_TogglePinByEnter") == null
                 || ParseBool(ApplicationConfig.GetSettings("FloatWindow_TogglePinByEnter"));
@@ -740,13 +740,13 @@ namespace WarThunderChatTranslator.FloatWindow
 
         private void ApplyAppearance()
         {
-            double fontSize = ParseDouble(ApplicationConfig.GetSettings("FontSize"), 14);
+            double fontSize = ParseDouble(ApplicationConfig.GetSettings("FontSize"), 16);
             if (fontSize <= 0)
             {
-                fontSize = 14;
+                fontSize = 16;
             }
 
-            string fontName = ApplicationConfig.GetSettings("FontFamily") ?? "Segoe UI";
+            string fontName = ApplicationConfig.GetSettings("FontFamily") ?? "Microsoft YaHei";
             string fontStyle = ApplicationConfig.GetSettings("FontStyle") ?? "normal";
             // 文字颜色统一来自「字体和样式」页
             _window.PlayerColor = ChatService.NameColor;

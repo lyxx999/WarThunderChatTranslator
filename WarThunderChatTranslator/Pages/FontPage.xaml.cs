@@ -236,12 +236,12 @@ namespace WarThunderChatTranslator.Pages
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
-            FontSizePanel.Value = ParseDouble(ApplicationConfig.GetSettings("FontSize"), 14);
+            FontSizePanel.Value = ParseDouble(ApplicationConfig.GetSettings("FontSize"), 16);
             FontStylePanel.SelectedIndex = GetFontStyleIndex(ApplicationConfig.GetSettings("FontStyle"));
             OutlineToggle.IsOn = ParseBool(ApplicationConfig.GetSettings("FloatWindow_Outline"));
             OutlineWidthSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_OutlineWidth"), 1);
             SyncOutlineWidthInput();
-            LineSpacingSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_LineSpacing"), 0);
+            LineSpacingSlider.Value = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_LineSpacing"), 4);
             SyncLineSpacingInput();
         }
 
@@ -339,19 +339,19 @@ namespace WarThunderChatTranslator.Pages
             SyncLineSpacingInput();
             ApplicationConfig.SaveSettings("FloatWindow_LineSpacing",
                 LineSpacingSlider.Value.ToString("0.0", CultureInfo.InvariantCulture));
-            WarThunderChatTranslator.FloatWindow.FloatWindowController.Instance?.ApplySettings();
+            NotifyFloatWindow();
         }
 
         private void LineSpacingResetButton_Click(object sender, RoutedEventArgs e)
         {
             // 已在默认值时 ValueChanged 不触发，手动补一次写入
-            if (LineSpacingSlider.Value == 0)
+            if (LineSpacingSlider.Value == 4)
             {
                 OnLineSpacingChanged();
             }
             else
             {
-                LineSpacingSlider.Value = 0;
+                LineSpacingSlider.Value = 4;
             }
         }
 
@@ -362,7 +362,7 @@ namespace WarThunderChatTranslator.Pages
 
         private static double ParseDouble(string value, double fallback)
         {
-            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v > 0)
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v) && v >= 0)
             {
                 return v;
             }

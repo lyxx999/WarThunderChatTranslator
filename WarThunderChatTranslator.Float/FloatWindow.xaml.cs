@@ -60,8 +60,8 @@ namespace WarThunderChatTranslator.FloatWindow
         private double _lineSpacing;
 
         // 应用到主行/原文行/8 份描边副本的行高（必须完全一致，否则换行位置会错开）
-        private double _rowLineHeight = 14;
-        private double _originalLineHeight = 12;
+        private double _rowLineHeight = 20;
+        private double _originalLineHeight = 16;
 
         // 淡出调度：以"最新一条消息的身份"为锚，只有锚点前进才重新计时（Environment.TickCount64 基准）
         private long _anchorKey = long.MinValue;
@@ -313,7 +313,6 @@ namespace WarThunderChatTranslator.FloatWindow
             double od = ow * 0.70710678; // 对角方向偏移 = 宽 / √2
             var outlineBrush = _outline ? new SolidColorBrush(_outlineColor) : null;
             var outlineVis = _outline ? Visibility.Visible : Visibility.Collapsed;
-            var rowGap = new Thickness(0, 0, 0, _lineSpacing);
 
             foreach (var m in pool) // 时间序、最新在最后
             {
@@ -330,7 +329,6 @@ namespace WarThunderChatTranslator.FloatWindow
                     OriginalVisibility = OriginalVisibilityFor(m),
                     RowLineHeight = _rowLineHeight,
                     OriginalLineHeight = _originalLineHeight,
-                    RowGap = rowGap,
                     OutlineColor = outlineBrush,
                     OutlineVisibility = outlineVis,
                     Ox_E = ow, Oy_E = 0,

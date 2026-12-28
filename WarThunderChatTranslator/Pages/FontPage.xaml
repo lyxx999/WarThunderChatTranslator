@@ -106,7 +106,7 @@
                                         Minimum="0"
                                         Maximum="12"
                                         StepFrequency="0.5"
-                                        Value="0" />
+                                        Value="4" />
                                     <NumberBox
                                         x:Name="LineSpacingInput"
                                         Grid.Column="1"
@@ -129,7 +129,7 @@
                                         VerticalAlignment="Center"
                                         Click="LineSpacingResetButton_Click"
                                         Content="恢复默认"
-                                        ToolTipService.ToolTip="恢复为 0 像素（贴在一起）" />
+                                        ToolTipService.ToolTip="恢复为 4 像素" />
                                 </Grid>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="友军文本颜色">
