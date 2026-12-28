@@ -595,7 +595,10 @@ namespace WarThunderChatTranslator.FloatWindow
             var segments = new List<FloatSegment>();
             if (m.Time > 0)
             {
-                segments.Add(MakeSegment($"{m.Time / 60}:{m.Time % 60:00} ", _neutralBrush));
+                var timestamp = m.Time >= 3600
+                    ? $"{m.Time / 3600}:{m.Time / 60 % 60:00}:{m.Time % 60:00}"
+                    : $"{m.Time / 60}:{m.Time % 60:00}";
+                segments.Add(MakeSegment(timestamp + " ", _neutralBrush));
             }
 
             string mode = (m.Mode ?? string.Empty).Trim();

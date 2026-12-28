@@ -34,6 +34,13 @@ class LiveChatTests
         var win = new FloatWindow { Left = -16000, Top = -16000, PlayerColor = colors.Match };
         win.ApplySettings(4, .3, .4, true, true, true, 15, "Segoe UI", "normal",
             0, new FloatPalette(), true, "#FF101010", 1);
+        var times = new[] { (1, "0:01"), (426, "7:06"), (3599, "59:59"), (3600, "1:00:00"),
+            (4026, "1:07:06"), (4042, "1:07:22"), (86405, "24:00:05") };
+        win.UpdateMessages(times.Select(t => new ChatMessage { Id=t.Item1, Time=t.Item1, Sender="Test", Msg="test" }).ToList());
+        var rows = (ItemsControl)win.FindName("MessageList");
+        Check(rows.Items.Cast<FloatMessageItem>().Select(row => row.Segments[0].Text)
+            .SequenceEqual(times.Select(t => t.Item2 + " ")), "elapsed chat time before and after one hour");
+
         var raw = new ChatMessage { Id=1, Time=34, Sender="Ace_77", Mode="Team", Msg="cover me [B2]" };
         var other = new ChatMessage { Id=2, Sender="Other", Msg="收到" };
         win.UpdateMessages(new[] {raw, other});
