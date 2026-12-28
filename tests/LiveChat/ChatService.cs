@@ -9,7 +9,7 @@ namespace WarThunderChatTranslator.Helpers;
 internal static class ChatService
 {
     public const string NavalKind = "naval";
-    public static bool Spawned;
+    public static bool? Spawned;
     public static int Count;
     public static Task<bool?> ProbeSelfSpawnedAsync() => Task.FromResult<bool?>(Spawned);
     public static Task<bool?> ProbeMatchStateAsync() => Task.FromResult<bool?>(true);

@@ -27,7 +27,7 @@ namespace WarThunderChatTranslator.FloatWindow
         private string _vehicleKind;   // 已生效的载具类型（null=未定/不在对局）
         private string _kindCandidate; // 连续读到才算数，避免加载/重生的短暂读数把位置跳走
         private int _kindHits;
-        private bool? _spawned;   // 场上有没有自己的黄标（null=这次请求没成功，保持原样）
+        private bool? _spawned;   // 场上有没有自己的黄标（null=标记闪烁或请求失败，保持原样）
         private bool _spawnCandidate;
         private int _spawnHits;
         private bool _spawnGate;  // 对外结论：对局中且还没出生 → 浮窗该因没出生而收起
@@ -315,10 +315,10 @@ namespace WarThunderChatTranslator.FloatWindow
         }
 
         /// <summary>
-        /// 出生状态监视：黄标在=已出生，其余一律算"还没出生"（选车、观战、加载几秒）。
+        /// 出生状态监视：黄标在=已出生，无黄标且未闪烁时算"还没出生"（选车、观战、加载几秒）。
         /// 结论要连续稳定若干轮才切换——出生连读 1 轮（立刻，一出生就该看得到翻译），
         /// 回到"没出生"连读 2 轮（默认 2 秒间隔即 4 秒，躲开被击毁瞬间与接口抖动）；
-        /// 只有请求本身失败（null）才什么都不做。按轮数算，所以轮询间隔调小后确认也同步变快。
+        /// 标记闪烁或请求失败（null）时保持已确认状态。按轮数算，所以轮询间隔调小后确认也同步变快。
         /// </summary>
         private async Task ProbeSelfSpawnedAsync()
         {

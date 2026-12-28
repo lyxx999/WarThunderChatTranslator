@@ -160,13 +160,8 @@ namespace WarThunderChatTranslator.Helpers
         public const string NavalKind = "naval";
 
         /// <summary>
-        /// 探测"自己这台载具已经在场上"（已出生，而不是还在选车/重生界面）：看 /map_obj.json 里
-        /// 有没有 icon:"Player" 且颜色为自己黄（#faC81E）的那条标记。实测（2026-10-02 珍珠港自定义战）：
-        /// 已出生 → 黄标在；选车/重生界面 → 要么整个条目消失（空中载具、加载那几秒），
-        /// 要么成了 #174DFF（地面载具在观战队友）。所以**没有黄标就是还没出生**，
-        /// 不能把"没有 Player 条目"当成读不到——1.0.6.32 正是这样把选车界面整个漏掉的。
-        /// 只有请求本身失败（游戏未运行、端口不可达、非 200）才返回 null。
-        /// 调用方仍需自己确认确在对局中：车库里同样没有黄标，那边该按"不在对局"处理而不是"没出生"。
+        /// 从小地图读取出生状态。无线电闪烁和读取失败时返回 null，避免误判为观战。
+        /// 选车界面缺少 Player 条目，仍按未出生处理。
         /// </summary>
         public static async Task<bool?> ProbeSelfSpawnedAsync()
         {
@@ -178,28 +173,12 @@ namespace WarThunderChatTranslator.Helpers
                     return null;
                 }
                 string body = await response.Content.ReadAsStringAsync();
-                foreach (var entry in body.Split(new[] { "}," }, StringSplitOptions.None))
-                {
-                    if (!Regex.IsMatch(entry, "\"icon\"\\s*:\\s*\"Player\""))
-                    {
-                        continue;
-                    }
-                    var color = Regex.Match(entry, "\"color\"\\s*:\\s*\"([^\"]+)\"");
-                    if (color.Success && string.Equals(color.Groups[1].Value, SelfMarkerColor,
-                        StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true; // 黄标在 = 自己已经在场上
-                    }
-                }
-                return false; // 端点应答了却没有黄标：还在选车/重生界面，或者正在加载
+                return SpawnMarker.Read(body);
             }
             catch
             {
                 return null; // 游戏未运行 / 端口不可达
             }
         }
-
-        /// <summary>小地图上代表"自己"的那个标记的颜色。</summary>
-        public const string SelfMarkerColor = "#faC81E";
     }
 }

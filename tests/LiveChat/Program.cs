@@ -101,6 +101,7 @@ class LiveChatTests
         var tick = typeof(ChatPoller).GetMethod("TickAsync",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         void Poll() => ((Task)tick.Invoke(poller, null)).GetAwaiter().GetResult();
+        ChatService.Spawned = SpawnMarker.Read("[]");
         Poll();
         Poll();
         ChatService.Count = 1;
@@ -109,7 +110,7 @@ class LiveChatTests
         window.SetHoldVisible(true);
         Check(window.IsVisible, "Alt peek during selection");
         window.SetHoldVisible(false);
-        ChatService.Spawned = true;
+        ChatService.Spawned = SpawnMarker.Read(@"[{""icon"":""Player"",""color"":""#faC81E"",""blink"":0}]");
         ChatService.Count++;
         Poll();
         Poll();
@@ -117,6 +118,25 @@ class LiveChatTests
         window.HideNow();
         Poll();
         Check(!window.IsVisible, "same chat does not reopen overlay");
+        const string blink = @"[{""type"":""ground_model"",""icon"":""Player"",""color"":""#043FFF"",""blink"":2}]";
+        ChatService.Spawned = SpawnMarker.Read(blink);
+        for (int i = 0; i < 4; i++)
+        {
+            ChatService.Count++;
+            Poll();
+            Poll();
+            Check(window.IsVisible && !poller.SpawnGateHidden, $"radio blink keeps popup {i+1}");
+            window.HideNow();
+        }
+        ChatService.Spawned = SpawnMarker.Read(@"[{""icon"":""Player"",""color"":""#174DFF"",""blink"":0}]");
+        Poll();
+        Poll();
+        Check(poller.SpawnGateHidden, "spectating still hides");
+        ChatService.Spawned = SpawnMarker.Read(blink);
+        ChatService.Count++;
+        Poll();
+        Poll();
+        Check(poller.SpawnGateHidden && !window.IsVisible, "spectator blink stays hidden");
         window.Close();
     }
 
