@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
+using WarThunderChatTranslator.Entities;
 using WarThunderChatTranslator.Helpers;
 using static WarThunderChatTranslator.Configurations.ApplicationConfig;
 
@@ -12,6 +13,9 @@ namespace WarThunderChatTranslator.Pages;
 
 public sealed partial class ChatPreview : UserControl
 {
+    private string _sample = "";
+    internal PlayerStyle EditedStyle { get; set; }
+
     public ChatPreview()
     {
         InitializeComponent();
@@ -35,7 +39,11 @@ public sealed partial class ChatPreview : UserControl
                 CultureInfo.InvariantCulture, out _) ? FontPage.ToColor(hex) : Microsoft.UI.Colors.White);
         }
 
-        string name = string.IsNullOrWhiteSpace(sample) ? "Ace_77" : sample.Trim();
+        if (sample != null && _sample != sample.Trim())
+        {
+            _sample = sample.Trim();
+            PreviewScroll.ChangeView(null, 0, null, true);
+        }
         var normal = ColorOf(GetSettings("NeutralFontColor"));
         var ally = ColorOf(GetSettings("AllyFontColor"));
         var enemy = ColorOf(GetSettings("EnemyFontColor"));
@@ -62,14 +70,6 @@ public sealed partial class ChatPreview : UserControl
         Lines.Children.Clear();
         Lines.Background = new SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = opacity / 100 };
         Details.Text = $"{size:0.#} px  ·  背景 {opacity:0}%";
-        (Brush Name, Brush Body) Player(string nick)
-        {
-            var style = ChatService.StyleFor(nick);
-            var player = style?.NameColor(system, value => ColorOf(value));
-            return (player, style?.BodyColor(player, ally));
-        }
-        var first = Player(name);
-        var second = Player("Falcon");
         var originalColor = ColorOf("#80FFFFFF");
 
         void Line(bool originalLine, params (string Text, Brush Color)[] parts)
@@ -116,11 +116,40 @@ public sealed partial class ChatPreview : UserControl
             Lines.Children.Add(row);
         }
 
-        Line(false, ("2:14 ", normal), (tags ? "[队伍] " : "", first.Name ?? ally), (name + ": ", first.Name ?? ally),
-            ("掩护我，敌人在 ", first.Body ?? normal), ("[B2]", coord));
-        if (original) Line(true, ("Cover me, enemy at [B2]", first.Body ?? originalColor));
-        Line(false, ("2:19 ", normal), (tags ? "[全体] " : "", second.Name ?? enemy), ("Falcon: ", second.Name ?? enemy), ("打得漂亮！", second.Body ?? normal));
-        if (original) Line(true, ("Nice shot!", second.Body ?? originalColor));
+        // 输入昵称时按实战匹配顺序预览。其余行用示例名，优先展示刚编辑的角色配色。
+        PlayerStyle Example(PlayerRole role) =>
+            EditedStyle?.Role == role ? EditedStyle : ChatService.Colors.FirstFor(role);
+
+        string Alias(string nick) =>
+            nick.Equals(_sample, StringComparison.OrdinalIgnoreCase) ? "Vega_5" : nick;
+
+        void Player(string time, string mode, string nick, PlayerStyle style, Brush team,
+            string body, string source, string coordinate = "")
+        {
+            var nameColor = style?.NameColor(system, value => ColorOf(value)) ?? team;
+            var bodyColor = style?.BodyColor(nameColor, ally);
+            Line(false, (time + " ", normal), (ChatMessage.FormatChannel(mode, tags), nameColor),
+                (nick + ": ", nameColor), (body, bodyColor ?? normal), (coordinate, coord));
+            if (original) Line(true, (source, bodyColor ?? originalColor));
+        }
+
+        var self = Example(PlayerRole.Self) ?? new PlayerStyle(PlayerRole.Self);
+        var squad = Example(PlayerRole.Squadmate) ?? new PlayerStyle(PlayerRole.Squadmate);
+        bool testing = _sample.Length > 0;
+        var first = testing ? ChatService.StyleFor(_sample) : self;
+        var custom = Example(PlayerRole.Custom);
+        Player("2:14", "友军", testing ? _sample : "北风", first, ally,
+            "掩护我，敌人在 ", "Cover me, enemy at [B2]", "[B2]");
+        if (first?.Role != PlayerRole.Self)
+            Player("2:15", "友军", Alias("北风"), self, ally, "我去占领 A 点。", "I'll take A.");
+        if (first?.Role != PlayerRole.Squadmate)
+            Player("2:16", "友军", Alias("Fox_21"), squad, ally, "收到，我来掩护！", "Got it, covering you!");
+        if (custom != null && first?.Role != PlayerRole.Custom)
+            Player("2:17", "友军", Alias("Orion_9"), custom, ally, "我负责右侧。", "I'll watch the right.");
+        // 未命中的测试昵称已在第一行展示普通友军色。
+        if (first != null)
+            Player("2:18", "友军", Alias("Ace_77"), null, ally, "左侧有敌人。", "Enemy on the left.");
+        Player("2:19", "所有人", Alias("Falcon"), null, enemy, "打得漂亮！", "Nice shot!");
         Line(false, ("2:24 ", normal), ("系统: 我方已占领 A 点", system));
     }
 }

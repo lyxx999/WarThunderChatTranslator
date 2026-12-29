@@ -243,9 +243,10 @@ namespace WarThunderChatTranslator.Pages
             catch (FormatException ex) { row.Status.Text = ex.Message; return false; }
             catch (Exception) { row.Status.Text = "保存失败，请重试"; return false; }
             row.Saved = next;
+            Preview.EditedStyle = next == null ? null : row.Style;
             PreviewRow(row);
-            RefreshPlayerPreview();
-            NotifyFloatWindow();
+            if (next != null) RefreshPlayerPreview();
+            NotifyFloatWindow(refreshPreview: false);
             return true;
         }
 
@@ -256,7 +257,7 @@ namespace WarThunderChatTranslator.Pages
             if (PlayerRuleStatus == null) return;
             AddPlayerButton.IsEnabled = playerRows.Count < 50;
             TestPlayerCard.Visibility = playerRows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            string name = PlayerSample.Text.Trim();
+            string name = playerRows.Count == 0 ? "" : PlayerSample.Text.Trim();
             Preview?.Refresh(name);
             var style = ChatService.StyleFor(name);
             PlayerRuleStatus.ClearValue(TextBlock.ForegroundProperty);
@@ -470,9 +471,9 @@ namespace WarThunderChatTranslator.Pages
         }
 
         /// <summary>字体/字号/字重/颜色改动都要让浮窗立刻重排重绘。</summary>
-        private void NotifyFloatWindow()
+        private void NotifyFloatWindow(bool refreshPreview = true)
         {
-            Preview?.Refresh(PlayerSample?.Text);
+            if (refreshPreview) Preview?.Refresh();
             WarThunderChatTranslator.FloatWindow.FloatWindowController.Instance?.ApplySettings();
         }
 
@@ -579,7 +580,7 @@ namespace WarThunderChatTranslator.Pages
                     PreviewRow(row);
                 RefreshPlayerPreview();
             }
-            NotifyFloatWindow();
+            NotifyFloatWindow(refreshPreview: settingKey != "SystemFontColor");
         }
 
     }

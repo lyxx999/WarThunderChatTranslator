@@ -176,7 +176,7 @@
                     <labs:SettingsCard
                         MaxWidth="2000"
                         Header="浮窗显示原文"
-                        Description="在译文下方以灰色小字显示英文原文">
+                        Description="在译文下方以小字显示原文，配色跟随玩家性质。">
                         <ToggleSwitch
                             x:Name="ShowOriginalToggle"
                             OffContent="关"
@@ -184,8 +184,8 @@
                     </labs:SettingsCard>
                     <labs:SettingsCard
                         MaxWidth="2000"
-                        Header="浮窗显示阵营标识"
-                        Description="在每行前显示 [友军] / [所有人] 等频道标识（与游戏内一致）">
+                        Header="浮窗显示频道标识"
+                        Description="在昵称前显示游戏提供的频道名，如 [友军]、[所有人]。">
                         <ToggleSwitch
                             x:Name="ShowChannelToggle"
                             OffContent="关"

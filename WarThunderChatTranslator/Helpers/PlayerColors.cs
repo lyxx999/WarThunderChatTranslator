@@ -65,6 +65,14 @@ internal sealed class PlayerColors
         return result;
     }
 
+    // 角色示例只取配色，无需从正则反推或展示玩家的昵称。
+    internal PlayerStyle FirstFor(PlayerRole role)
+    {
+        foreach (var rule in rules)
+            if (rule.Style.Role == role) return rule.Style;
+        return null;
+    }
+
     public PlayerStyle Match(string sender)
     {
         if (string.IsNullOrEmpty(sender) || sender.Length > 256 || Count == 0) return null;

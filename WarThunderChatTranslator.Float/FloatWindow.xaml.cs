@@ -606,11 +606,9 @@ namespace WarThunderChatTranslator.FloatWindow
                 segments.Add(MakeSegment(timestamp + " ", _neutralBrush));
             }
 
-            string mode = (m.Mode ?? string.Empty).Trim();
-            if (_showChannelTag && mode.Length > 0)
-            {
-                segments.Add(MakeSegment($"[{mode}] ", playerBrush ?? senderBrush));
-            }
+            var channel = ChatMessage.FormatChannel(m.Mode, _showChannelTag);
+            if (channel.Length > 0)
+                segments.Add(MakeSegment(channel, playerBrush ?? senderBrush));
 
             string sender = string.IsNullOrEmpty(m.Sender) ? "系统" : m.Sender;
             segments.Add(MakeSegment($"{sender}: ", playerBrush ?? senderBrush));

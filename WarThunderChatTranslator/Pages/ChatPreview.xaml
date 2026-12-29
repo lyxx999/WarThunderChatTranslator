@@ -14,7 +14,7 @@
                     <GradientStop Color="#637169" Offset="1"/>
                 </LinearGradientBrush>
             </Border.Background>
-            <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="PreviewScroll" MaxHeight="160" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="Lines" Padding="16,12" />
             </ScrollViewer>
         </Border>

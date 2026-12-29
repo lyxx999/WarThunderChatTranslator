@@ -13,6 +13,14 @@ namespace WarThunderChatTranslator.Entities
         public string Sender { get; set; }
         public bool Enemy { get; set; }
         public string Mode { get; set; }
+
+        // 频道名来自 gamechat.mode，方括号和尾部间隔由浮窗与设置预览统一添加。
+        public static string FormatChannel(string mode, bool show)
+        {
+            if (!show || string.IsNullOrWhiteSpace(mode)) return "";
+            return $"[{mode.Replace("\t", "").Trim()}] ";
+        }
+
         public int Time { get; set; }
         public string TranslatedMessage { get; set; }
 

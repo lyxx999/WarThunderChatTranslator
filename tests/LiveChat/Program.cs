@@ -41,6 +41,18 @@ class LiveChatTests
         Check(rows.Items.Cast<FloatMessageItem>().Select(row => row.Segments[0].Text)
             .SequenceEqual(times.Select(t => t.Item2 + " ")), "elapsed chat time before and after one hour");
 
+        Check(ChatMessage.FormatChannel(" 友\t军 ", true) == "[友军] " &&
+              ChatMessage.FormatChannel("所有人", true) == "[所有人] " &&
+              ChatMessage.FormatChannel("其他频道", true) == "[其他频道] ",
+              "channel keeps the game's mode and removes spacing tabs");
+        Check(ChatMessage.FormatChannel(null, true) == "" && ChatMessage.FormatChannel(" \t", true) == "" &&
+              ChatMessage.FormatChannel("友军", false) == "", "no tag for hidden or absent channel");
+        var samples = PlayerColors.Parse("self ^Pilot$\nsquad:#334455 ^Wing$\nsquad ^Mate$");
+        Check(samples.FirstFor(PlayerRole.Self) == new PlayerStyle(PlayerRole.Self) &&
+              samples.FirstFor(PlayerRole.Squadmate) == new PlayerStyle(PlayerRole.Squadmate, "#334455") &&
+              samples.FirstFor(PlayerRole.Custom) == null && samples.Match("Mate").Override == null,
+              "role examples use the first of each kind without changing nickname matching");
+
         var raw = new ChatMessage { Id=1, Time=34, Sender="Ace_77", Mode="Team", Msg="cover me [B2]" };
         var other = new ChatMessage { Id=2, Sender="Other", Msg="收到" };
         win.UpdateMessages(new[] {raw, other});

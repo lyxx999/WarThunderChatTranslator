@@ -714,7 +714,7 @@ namespace WarThunderChatTranslator.FloatWindow
             _fadeSpeed = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_FadeSpeed"), 0.5);
             _opacity = ParseDouble(ApplicationConfig.GetSettings("FloatWindow_Opacity"), 40) / 100.0;
             _showOriginal = ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowOriginal"));
-            // 阵营标识（[友军]/[所有人] 前缀）默认开：与游戏内聊天一致
+            // 频道标识（[友军]/[所有人] 前缀）默认开：与游戏内聊天一致
             _showChannelTag = ApplicationConfig.GetSettings("FloatWindow_ShowChannelTag") == null
                 || ParseBool(ApplicationConfig.GetSettings("FloatWindow_ShowChannelTag"));
             _pinned = ParseBool(ApplicationConfig.GetSettings("FloatWindow_Pinned"));

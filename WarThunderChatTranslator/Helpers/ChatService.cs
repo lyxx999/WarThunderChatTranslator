@@ -26,7 +26,8 @@ namespace WarThunderChatTranslator.Helpers
             catch (FormatException) { return PlayerColors.Parse(""); }
         });
         private static volatile PlayerColors editedColors;
-        public static PlayerStyle StyleFor(string sender) => (editedColors ?? SavedColors.Value).Match(sender);
+        internal static PlayerColors Colors => editedColors ?? SavedColors.Value;
+        public static PlayerStyle StyleFor(string sender) => Colors.Match(sender);
         internal static void SetColors(PlayerColors value) => editedColors = value;
 
         public static Task<string> Translate(ChatMessage message) =>
@@ -82,7 +83,6 @@ namespace WarThunderChatTranslator.Helpers
                 message.Radio = (message.Msg ?? string.Empty).Contains('\t');
 
                 message.Msg = Regex.Replace((message.Msg ?? "").Replace("\t", ""), ColorPattern, match => match.Groups[2].Value);
-                message.Mode = (message.Mode ?? "").Replace("\t", "");
 
                 message.TranslatedMessage = null;
             }
