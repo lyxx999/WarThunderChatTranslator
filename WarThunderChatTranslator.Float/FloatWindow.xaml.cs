@@ -319,7 +319,7 @@ namespace WarThunderChatTranslator.FloatWindow
             {
                 var style = PlayerStyleFor?.Invoke(m.Sender);
                 var (channel, player, body) = PlayerStyle.Resolve(style, m.Mode,
-                    _systemBrush, _allyBrush, _squadBrush, MakeBrush);
+                    _systemBrush, _allyBrush, _neutralBrush, _squadBrush, MakeBrush);
                 bool system = string.IsNullOrEmpty(m.Sender) && m.Enemy;
                 var sender = system ? _systemBrush : m.Enemy ? _enemyBrush : _allyBrush;
                 channel ??= sender;

@@ -20,9 +20,18 @@ namespace WarThunderChatTranslator.Entities
             "편대", "Звяз", "Detașament", "Biên đội"
         };
 
+        // 与 lang/menu_chat.csv 中的 chat/all 对齐。
+        private static readonly HashSet<string> AllChannels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "所有人", "全部", "All", "Tous", "Tutto", "Alle", "Todos", "Все", "Wszyscy",
+            "Všem", "Hepsi", "全員", "Всі", "Svi", "mindenki", "전체", "Усе", "Toți", "Tất cả"
+        };
+
         private static string ChannelName(string mode) => (mode ?? "").Replace("\t", "").Trim();
 
         public static bool IsSquadChannel(string mode) => SquadChannels.Contains(ChannelName(mode));
+
+        public static bool IsAllChannel(string mode) => AllChannels.Contains(ChannelName(mode));
 
         public static string FormatChannel(string mode, bool show)
         {

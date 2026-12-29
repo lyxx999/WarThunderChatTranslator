@@ -196,8 +196,8 @@ namespace WarThunderChatTranslator.Pages
             var hex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
             var hint = row.Style.Role switch
             {
-                PlayerRole.Self => (row.Style.Override == null ? "昵称跟随系统色" : "昵称保留指定色") +
-                    "，小队频道的标识和正文使用小队色，其他频道正文使用友军色",
+                PlayerRole.Self => (row.Style.Override == null ? "昵称跟随系统色" : "昵称使用指定色") +
+                    "，友军频道正文用友军色，所有人频道正文用中性色，小队频道统一用小队色",
                 PlayerRole.Squadmate => "所有频道的标识、昵称和正文跟随「小队文本颜色」",
                 _ => "仅调整小队频道以外的频道标识和昵称"
             };

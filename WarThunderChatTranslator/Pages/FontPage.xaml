@@ -150,7 +150,7 @@
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="小队文本颜色"
-                                Description="用于小队频道和已登记的小队队友。本人昵称和坐标保留各自的颜色。">
+                                Description="小队频道内的标识、昵称和正文都用此色，包括本人。已登记的队友在所有频道使用此色。坐标单独着色。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8d3;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -213,7 +213,7 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Header="中性文本颜色"
-                                Description="时间戳与玩家手打消息正文的颜色（浮窗用）">
+                                Description="用于时间戳、普通手打消息正文和本人在所有人频道的消息正文。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8d3;" />
                                 </labs:SettingsCard.HeaderIcon>

@@ -127,7 +127,7 @@ public sealed partial class ChatPreview : UserControl
         void Player(string time, string mode, string nick, PlayerStyle style, Brush team,
             string body, string source)
         {
-            var colors = PlayerStyle.Resolve(style, mode, system, ally, squadColor, value => ColorOf(value));
+            var colors = PlayerStyle.Resolve(style, mode, system, ally, normal, squadColor, value => ColorOf(value));
             var textColor = colors.Body ?? (FloatWindow.RadioMessages.IsRadio(source) ? team : normal);
             var prefix = new (string Text, Brush Color)[]
             {
@@ -145,8 +145,9 @@ public sealed partial class ChatPreview : UserControl
         var first = testing ? ChatService.StyleFor(_sample) : self;
         var custom = Example(PlayerRole.Custom);
         var firstName = testing ? _sample : "北风";
-        Player("2:14", "友军", firstName, first, ally, "掩护我，敌人在 [B2]", "Cover me, enemy at [B2]");
-        // 同一 ID 在两个频道的颜色对照，不在昵称旁添加角色说明。
+        // 用同一昵称对照三个频道，显示实际生效的配色。
+        Player("2:13", "友军", firstName, first, ally, "掩护我，敌人在 [B2]", "Cover me, enemy at [B2]");
+        Player("2:14", "所有人", firstName, first, ally, "好险，差点被击中了！", "That was close!");
         Player("2:15", "小队", firstName, first, ally, "我去占领 A 点。", "I'll take A.");
         if (first?.Role != PlayerRole.Squadmate)
             Player("2:16", "小队", Alias("Fox_21"), squad, ally, "收到，我来掩护！", "Got it, covering you!");

@@ -18,14 +18,15 @@ public sealed record PlayerStyle(PlayerRole Role, string Override = null)
     // 仅返回角色和频道覆盖的颜色，空值由调用方沿用原有阵营、无线电或正文配色。
     // 频道只影响本条消息，不把临时小队身份写入昵称匹配缓存。
     public static (T Channel, T Name, T Body) Resolve<T>(PlayerStyle style, string mode,
-        T system, T ally, T squad, Func<string, T> brush) where T : class
+        T system, T ally, T neutral, T squad, Func<string, T> brush) where T : class
     {
         if (style?.Role == PlayerRole.Squadmate || ChatMessage.IsSquadChannel(mode))
-        {
-            var id = style?.Role == PlayerRole.Self ? style.NameColor(system, squad, brush) : squad;
-            return (squad, id, squad);
-        }
+            return (squad, squad, squad);
+
         var name = style?.NameColor(system, squad, brush);
-        return (name, name, style?.Role == PlayerRole.Self ? ally : null);
+        if (style?.Role == PlayerRole.Self)
+            return (name, name, ChatMessage.IsAllChannel(mode) ? neutral : ally);
+
+        return (name, name, null);
     }
 }
