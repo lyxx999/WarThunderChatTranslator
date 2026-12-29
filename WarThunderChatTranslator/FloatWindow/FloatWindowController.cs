@@ -764,6 +764,7 @@ namespace WarThunderChatTranslator.FloatWindow
                 new FloatPalette
                 {
                     AllyBrush = ParseBrush(ApplicationConfig.GetSettings("AllyFontColor"), "#FF527AFF"),
+                    SquadBrush = ParseBrush(ApplicationConfig.GetSettings("SquadFontColor"), "#FF0FFF0E"),
                     EnemyBrush = ParseBrush(ApplicationConfig.GetSettings("EnemyFontColor"), "#FFF25A54"),
                     SystemBrush = ParseBrush(ApplicationConfig.GetSettings("SystemFontColor"), "#FFD4A017"),
                     NeutralBrush = ParseBrush(ApplicationConfig.GetSettings("NeutralFontColor"), "#FFC0C0C0"),

@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using WarThunderChatTranslator.Entities;
 using WarThunderChatTranslator.FloatWindow;
@@ -47,9 +48,13 @@ class LiveChatTests
               "channel keeps the game's mode and removes spacing tabs");
         Check(ChatMessage.FormatChannel(null, true) == "" && ChatMessage.FormatChannel(" \t", true) == "" &&
               ChatMessage.FormatChannel("友军", false) == "", "no tag for hidden or absent channel");
+        Check(new[] { " 小\t队 ", "小隊", "sQuAd", "Отряд", "分隊" }.All(ChatMessage.IsSquadChannel) &&
+              !new[] { null, "", "友军", "所有人", "Squadron", "小队聊天" }.Any(ChatMessage.IsSquadChannel),
+              "localized squad mode uses complete channel names only");
         var samples = PlayerColors.Parse("self ^Pilot$\nsquad:#334455 ^Wing$\nsquad ^Mate$");
         Check(samples.FirstFor(PlayerRole.Self) == new PlayerStyle(PlayerRole.Self) &&
-              samples.FirstFor(PlayerRole.Squadmate) == new PlayerStyle(PlayerRole.Squadmate, "#334455") &&
+              samples.FirstFor(PlayerRole.Squadmate) == new PlayerStyle(PlayerRole.Squadmate) &&
+              samples.Match("Wing") == samples.Match("Mate") &&
               samples.FirstFor(PlayerRole.Custom) == null && samples.Match("Mate").Override == null,
               "role examples use the first of each kind without changing nickname matching");
 
@@ -82,6 +87,9 @@ class LiveChatTests
         Check(item.Line.Contains(raw.TranslatedMessage) && item.OriginalVisibility == Visibility.Visible &&
               item.OriginalLine == raw.Msg &&
               item.Segments.Single(s => s.Text.Contains("掩护我")).Brush != item.PlayerBrush, "row updated after fade, original retained");
+        Check(item.OriginalSegments.First().Brush.ToString() == "#FF527AFF" &&
+              item.OriginalSegments.Last().Text == "[B2]" && item.OriginalSegments.Last().Brush.ToString() == "#FF00FF50",
+              "radio original uses team color but keeps its coordinate color after fade");
         Check(ReferenceEquals(second, list.Items[1]), "other row unchanged");
         win.UpdateMessages(new[] {
             new ChatMessage { Id=3, Sender="Ace_77", Mode="友军", Msg="空袭警报！", Radio=true },
@@ -94,18 +102,20 @@ class LiveChatTests
               radio.Segments.Last().Brush != radio.PlayerBrush, "radio text retains team color");
         var palette = new FloatPalette { NeutralBrush = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromArgb(64, 10, 20, 30)) };
+        var typed = new ChatMessage { Time=35, Sender="Other", Msg="watch left", TranslatedMessage="注意左边" };
         foreach (double? opacity in new double?[] { 0, .47, 1, null })
         {
             win.ApplySettings(4, .3, .2, true, true, true, 15, "Segoe UI", "normal",
                 0, palette, true, "#44101010", 1, opacity);
-            win.UpdateMessages(new[] { raw });
+            win.UpdateMessages(new[] { typed });
             var row = (FloatMessageItem)list.Items[0];
             var alpha = opacity.HasValue ? 255 : 64;
             Check(((Grid)win.FindName("ContentGrid")).Opacity == 1 && row.TextOpacity == (opacity ?? 1) &&
                 ((TextBlock)win.FindName("Placeholder")).Opacity == (opacity ?? 1) &&
                 ((System.Windows.Media.SolidColorBrush)((Border)win.FindName("RootBorder")).Background).Color.A == 51 &&
                 ((System.Windows.Media.SolidColorBrush)row.Segments[0].Brush).Color.A == alpha &&
-                ((System.Windows.Media.SolidColorBrush)row.OriginalBrush).Color.A == (opacity.HasValue ? 255 : 128) &&
+                ((SolidColorBrush)row.OriginalBrush).Color.A == alpha &&
+                row.OriginalSegments.Single().Brush == row.Segments.Last().Brush &&
                 ((System.Windows.Media.SolidColorBrush)row.OutlineColor).Color.A == 68,
                 "text opacity " + (opacity?.ToString() ?? "restore") + ", outline and background unchanged");
         }
@@ -163,6 +173,10 @@ class LiveChatTests
 
     static void PlayerRoleTests()
     {
+        var overlap = PlayerColors.Parse("#123456 .*\nsquad ^(Pilot|Wing)$\nself:#AABBCC ^Pilot$\nself ^P.*\n#567890 .*");
+        Check(overlap.Match("PILOT") == new PlayerStyle(PlayerRole.Self, "#AABBCC") &&
+              overlap.Match("wing").Role == PlayerRole.Squadmate && overlap.Match("Other").Override == "#123456",
+              "self beats squad, squad beats custom, first matching rule within each role wins");
         var styles = PlayerColors.Parse("self ^Pilot$\nsquad ^Wing$\nsquad:#AABBCC ^Mate$\n#0FFF0E ^Custom$");
         Check(styles.Match("CUSTOM").Role == PlayerRole.Custom && styles.Match("pilot").Override == null &&
               styles.Match("wing").Role == PlayerRole.Squadmate && styles.Match("") == null, "role parsing, no role inferred by color");
@@ -173,7 +187,7 @@ class LiveChatTests
         var palette = new FloatPalette();
         var self = new ChatMessage { Sender="Pilot", Msg="push", Mode="Team" };
         var squad = new ChatMessage { Sender="Wing", Msg="hold", Mode="Team", Radio=true };
-        var mate = new ChatMessage { Sender="Mate", Msg="help [B2]", Mode="Team" };
+        var mate = new ChatMessage { Sender="Mate", Msg="help [B2]", Mode="所有人" };
         var rows = (ItemsControl)win.FindName("MessageList");
         FloatMessageItem Row(int i) => (FloatMessageItem)rows.Items[i];
         void Render()
@@ -187,8 +201,9 @@ class LiveChatTests
               Row(0).Segments.Last().Brush.ToString()=="#FF527AFF", "self follows system and ally");
         Check(Row(1).PlayerBrush.ToString()=="#FF0FFF0E" && Row(1).Segments.All(x=>x.Brush==Row(1).PlayerBrush),
             "squad radio uses nickname green");
-        Check(Row(2).Segments[2].Brush.ToString()=="#FFAABBCC" && Row(2).Segments.Last().Brush!=Row(2).PlayerBrush,
-            "squad custom color preserves coordinates");
+        Check(Row(2).Segments.Take(3).All(s => s.Brush.ToString() == "#FF0FFF0E") &&
+              Row(2).Segments.Last().Brush.ToString() == "#FF00FF50",
+              "legacy squad override follows unified squad color on all-chat, except coordinates");
         palette.SystemBrush=System.Windows.Media.Brushes.Orange;
         palette.AllyBrush=System.Windows.Media.Brushes.Aqua;
         self.Radio=true;
@@ -196,15 +211,81 @@ class LiveChatTests
         Render();
         Check(Row(0).PlayerBrush==palette.SystemBrush && Row(0).Segments.Last().Brush==palette.AllyBrush,
             "self follows new palette without re-saving");
+        palette.SquadBrush = Brushes.Orchid;
+        palette.CoordBrush = Brushes.Yellow;
+        self.Mode = " 小\t队 ";
+        self.Time = 36;
+        self.Msg = "push [B2] then [C3]";
+        squad.Mode = "Squad";
+        Render();
+        Check(Row(0).Segments[0].Brush.ToString() == "#FFC0C0C0" &&
+              Row(0).Segments[1].Text == "[小队] " && Row(0).Segments[1].Brush == palette.SquadBrush &&
+              Row(0).Segments[2].Brush == palette.SystemBrush && Row(0).Segments[3].Brush == palette.SquadBrush &&
+              Row(0).Segments.Last().Brush == palette.CoordBrush, "self keeps ID color in squad radio");
+        Check(Row(1).Segments.All(s => s.Brush == palette.SquadBrush) &&
+              Row(2).Segments.Take(3).All(s => s.Brush == palette.SquadBrush),
+              "squad palette updates registered players across channels");
         win.HideNow();
         squad.TranslatedMessage="等一下";
-        self.TranslatedMessage="推进";
+        self.TranslatedMessage="推进 [B2] 再到 ［C3］";
         win.UpdateTranslation(squad);
         win.UpdateTranslation(self);
-        Check(Row(1).Segments.Last().Brush==Row(1).PlayerBrush && Row(1).OriginalBrush==Row(1).PlayerBrush &&
-              Row(0).OriginalBrush==palette.AllyBrush && Row(0).Segments.Last().Brush==palette.AllyBrush,
-              "role colors preserved on translation and original");
+        Check(Row(1).Segments.Last().Brush == palette.SquadBrush && Row(1).OriginalBrush == palette.SquadBrush &&
+              Row(0).Segments[1].Brush == palette.SquadBrush && Row(0).Segments[2].Brush == palette.SystemBrush &&
+              Row(0).OriginalBrush == palette.SquadBrush, "role colors preserved on translation and original");
+        var expected = new[] { palette.SquadBrush, palette.CoordBrush, palette.SquadBrush, palette.CoordBrush };
+        Check(Row(0).Segments.Skip(3).Select(s => s.Brush).SequenceEqual(expected) &&
+              Row(0).OriginalSegments.Select(s => s.Brush).SequenceEqual(expected) &&
+              string.Concat(Row(0).OriginalSegments.Select(s => s.Text)) == self.Msg,
+              "both translated and original coordinates keep their own color, including full-width brackets");
+        SquadChannels(win, palette, Row);
         win.Close();
+    }
+
+    static void SquadChannels(FloatWindow win, FloatPalette palette, Func<int, FloatMessageItem> row)
+    {
+        var styles = PlayerColors.Parse("#123456 ^Custom$\nself:#90ABCD ^Pilot$");
+        win.PlayerStyleFor = styles.Match;
+        var cases = new[] {
+            new ChatMessage { Sender="Guest", Mode="sQuAd", Msg="left flank" },
+            new ChatMessage { Sender="Guest", Mode="友军", Msg="left flank" },
+            new ChatMessage { Sender="Custom", Mode="小队", Msg="left flank" },
+            new ChatMessage { Sender="Custom", Mode="所有人", Msg="left flank" },
+            new ChatMessage { Sender="Pilot", Mode="Squad", Msg="left flank" },
+            new ChatMessage { Sender="Pilot", Mode="所有人", Msg="left flank" }
+        };
+        win.UpdateMessages(cases);
+        Check(row(0).Segments.All(s => s.Brush == palette.SquadBrush) &&
+              row(1).Segments.Take(2).All(s => s.Brush == palette.AllyBrush) &&
+              row(1).Segments.Last().Brush.ToString() == "#FFC0C0C0" && styles.Match("Guest") == null,
+              "unregistered squad speaker does not become a teammate in later messages");
+        Check(row(2).Segments.All(s => s.Brush == palette.SquadBrush) &&
+              row(3).Segments.Take(2).All(s => s.Brush.ToString() == "#FF123456") &&
+              row(3).Segments.Last().Brush.ToString() == "#FFC0C0C0",
+              "squad channel overrides custom nickname color only for that message");
+        Check(row(4).Segments[0].Brush == palette.SquadBrush && row(4).Segments[1].Brush.ToString() == "#FF90ABCD" &&
+              row(4).Segments.Last().Brush == palette.SquadBrush &&
+              row(5).Segments.Take(2).All(s => s.Brush.ToString() == "#FF90ABCD") &&
+              row(5).Segments.Last().Brush == palette.AllyBrush, "self ID override remains independent of channel color");
+        win.ApplySettings(4, .3, .4, true, false, true, 16, "Segoe UI", "normal",
+            4, palette, true, "#44000000", 1);
+        win.UpdateMessages(cases);
+        Check(row(4).Line == "Pilot: left flank" && row(4).Segments.First().Brush.ToString() == "#FF90ABCD" &&
+              row(4).Segments.Last().Brush == palette.SquadBrush && row(0).Segments.All(s => s.Brush == palette.SquadBrush),
+              "hiding the channel tag does not disable squad colors");
+        palette.SquadBrush = new SolidColorBrush(Color.FromArgb(88, 20, 100, 7));
+        cases[0].TranslatedMessage = "左翼";
+        foreach (double? opacity in new double?[] { .35, null })
+        {
+            win.ApplySettings(4, .3, .4, true, true, true, 16, "Segoe UI", "normal",
+                4, palette, true, "#44000000", 1, opacity);
+            win.UpdateMessages(cases);
+            var alpha = opacity.HasValue ? 255 : 88;
+            Check(row(0).TextOpacity == (opacity ?? 1) &&
+                  row(0).Segments.Concat(row(0).OriginalSegments).All(s => ((SolidColorBrush)s.Brush).Color.A == alpha) &&
+                  ((SolidColorBrush)row(0).OutlineColor).Color.A == 68,
+                  "squad text alpha independent of outline " + (opacity?.ToString() ?? "restore"));
+        }
     }
 
     static void SpawnTransition()

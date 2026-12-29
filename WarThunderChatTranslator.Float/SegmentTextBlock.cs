@@ -13,10 +13,11 @@ namespace WarThunderChatTranslator.FloatWindow
         public Brush Brush { get; set; }
     }
 
-    /// <summary>浮窗调色板，取自「字体和样式」页的五色设置。</summary>
+    /// <summary>浮窗调色板，取自「字体和样式」页的颜色设置。</summary>
     public class FloatPalette
     {
         public Brush AllyBrush { get; set; }
+        public Brush SquadBrush { get; set; }
         public Brush EnemyBrush { get; set; }
         public Brush SystemBrush { get; set; }
 

@@ -100,6 +100,7 @@ namespace WarThunderChatTranslator
                 { "FontSize", "16" },
                 { "FontStyle", "normal" },
                 { "AllyFontColor", "#FF527AFF" },
+                { "SquadFontColor", "#FF0FFF0E" },
                 { "EnemyFontColor", "#FFF25A54" },
                 { "SystemFontColor", "#FFD4A017" },
                 { "NeutralFontColor", "#FFC0C0C0" },

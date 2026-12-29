@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -57,7 +56,6 @@ namespace WarThunderChatTranslator.FloatWindow
         // 文字描边
         private bool _outline;
         private bool _enhanceNative;
-        private Brush _originalBrush = MakeBrush("#80FFFFFF");
         private Color _outlineColor = Colors.White;
         private double _outlineWidth = 1;
 
@@ -81,18 +79,11 @@ namespace WarThunderChatTranslator.FloatWindow
 
         // 文字配色（来自「字体和样式」页；默认值取色自游戏内聊天）
         private Brush _allyBrush;
+        private Brush _squadBrush;
         private Brush _enemyBrush;
         private Brush _systemBrush;
         private Brush _neutralBrush;
         private Brush _coordBrush;
-
-        /// <summary>
-        /// 正文里的网格坐标：左括号 + 1~3 个字母 + 1~3 位数字，后面可以跟一段说明
-        /// （实测 "[d5]"、"[ka1, 高度 600 米]"）。游戏是用 <color=#FF00FF50> 单独包起来的，
-        /// ChatService 剥掉标签后只剩形状，所以这里按形状认。纯字母（[BRUHL]）或纯数字（[1]）不算坐标。
-        /// </summary>
-        private static readonly Regex CoordPattern = new Regex(
-            @"[[［][A-Za-z]{1,3}[0-9]{1,3}[^[\]］]{0,20}[]］]", RegexOptions.Compiled);
 
         [Flags]
         private enum ResizeDir
@@ -124,6 +115,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
             // 游戏内实测取色：阵营色 友军 #527AFF / 敌军 #F25A54，手打正文与时间戳 #C0C0C0
             _allyBrush = MakeBrush("#FF527AFF");
+            _squadBrush = MakeBrush(PlayerStyle.SquadGreen);
             _enemyBrush = MakeBrush("#FFF25A54");
             _systemBrush = MakeBrush("#FFD4A017");
             _neutralBrush = MakeBrush("#FFC0C0C0");
@@ -218,10 +210,10 @@ namespace WarThunderChatTranslator.FloatWindow
                 var color = solid.Color;
                 return new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B));
             }
-            _originalBrush = TextBrush(MakeBrush("#80FFFFFF"));
             if (palette != null)
             {
                 if (palette.AllyBrush != null) _allyBrush = TextBrush(palette.AllyBrush);
+                if (palette.SquadBrush != null) _squadBrush = TextBrush(palette.SquadBrush);
                 if (palette.EnemyBrush != null) _enemyBrush = TextBrush(palette.EnemyBrush);
                 if (palette.SystemBrush != null) _systemBrush = TextBrush(palette.SystemBrush);
                 if (palette.NeutralBrush != null) _neutralBrush = TextBrush(palette.NeutralBrush);
@@ -326,21 +318,26 @@ namespace WarThunderChatTranslator.FloatWindow
             foreach (var m in pool) // 时间序、最新在最后
             {
                 var style = PlayerStyleFor?.Invoke(m.Sender);
-                var playerBrush = style?.NameColor(_systemBrush, MakeBrush);
-                var messageBrush = style?.BodyColor(playerBrush, _allyBrush);
-                var segments = BuildSegments(m, playerBrush, messageBrush);
+                var (channel, player, body) = PlayerStyle.Resolve(style, m.Mode,
+                    _systemBrush, _allyBrush, _squadBrush, MakeBrush);
+                bool system = string.IsNullOrEmpty(m.Sender) && m.Enemy;
+                var sender = system ? _systemBrush : m.Enemy ? _enemyBrush : _allyBrush;
+                channel ??= sender;
+                body ??= system || m.Radio || RadioMessages.IsRadio(m.Msg) ? sender : _neutralBrush;
+                var segments = BuildSegments(m, channel, player, body);
                 items.Add(new FloatMessageItem
                 {
                     Message = m,
                     TextOpacity = _textOpacity,
                     InkOffset = pixel,
                     InkVisibility = _enhanceNative ? Visibility.Visible : Visibility.Collapsed,
-                    PlayerBrush = playerBrush,
-                    MessageBrush = messageBrush,
+                    PlayerBrush = player,
+                    ChannelBrush = channel,
                     Segments = segments,
                     Line = string.Concat(segments.Select(s => s.Text)),
                     OriginalLine = m.Msg,
-                    OriginalBrush = messageBrush ?? _originalBrush,
+                    OriginalBrush = body,
+                    OriginalSegments = _showOriginal ? BodySegments(m.Msg, body).ToList() : null,
                     OriginalVisibility = OriginalVisibilityFor(m),
                     RowLineHeight = _rowLineHeight,
                     OriginalLineHeight = _originalLineHeight,
@@ -444,7 +441,7 @@ namespace WarThunderChatTranslator.FloatWindow
             var container = MessageList.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
             void Replace()
             {
-                var segments = BuildSegments(row, item.PlayerBrush, item.MessageBrush);
+                var segments = BuildSegments(row, item.ChannelBrush, item.PlayerBrush, item.OriginalBrush);
                 item.Replace(segments, string.Concat(segments.Select(s => s.Text)), OriginalVisibilityFor(row));
                 if (!_userScrolledUp && IsVisible)
                     Dispatcher.BeginInvoke(new Action(ScrollToBottom), DispatcherPriority.Background);
@@ -584,19 +581,9 @@ namespace WarThunderChatTranslator.FloatWindow
             }
         }
 
-        /// <summary>
-        /// 拼一行：时间 [频道] 名字: 正文，逐段取色（对齐游戏内聊天）。
-        /// 玩家性质可指定正文色，自定义规则只覆盖频道和昵称。
-        /// 无线电用阵营色，手打消息用中性色。
-        /// 正文里的网格坐标再单独拆一段，用「坐标颜色」（游戏里坐标是被单独包了色标签的）。
-        /// </summary>
-        private List<FloatSegment> BuildSegments(ChatMessage m, Brush playerBrush, Brush messageBrush)
+        // 保留同一组颜色，异步替换译文时只改变正文内容及坐标片段。
+        private List<FloatSegment> BuildSegments(ChatMessage m, Brush channelBrush, Brush playerBrush, Brush bodyBrush)
         {
-            bool systemMsg = string.IsNullOrEmpty(m.Sender) && m.Enemy;
-            var senderBrush = systemMsg ? _systemBrush : (m.Enemy ? _enemyBrush : _allyBrush);
-            var bodyBrush = systemMsg ? _systemBrush
-                : (m.Radio || RadioMessages.IsRadio(m.Msg) ? senderBrush : _neutralBrush);
-
             var segments = new List<FloatSegment>();
             if (m.Time > 0)
             {
@@ -608,37 +595,16 @@ namespace WarThunderChatTranslator.FloatWindow
 
             var channel = ChatMessage.FormatChannel(m.Mode, _showChannelTag);
             if (channel.Length > 0)
-                segments.Add(MakeSegment(channel, playerBrush ?? senderBrush));
+                segments.Add(MakeSegment(channel, channelBrush));
 
             string sender = string.IsNullOrEmpty(m.Sender) ? "系统" : m.Sender;
-            segments.Add(MakeSegment($"{sender}: ", playerBrush ?? senderBrush));
-            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, messageBrush ?? bodyBrush);
+            segments.Add(MakeSegment($"{sender}: ", playerBrush ?? channelBrush));
+            segments.AddRange(BodySegments(m.TranslatedMessage ?? m.Msg, bodyBrush));
             return segments;
         }
 
-        /// <summary>正文按坐标切开：坐标段用坐标色，其余用正文色。</summary>
-        private void AddBodySegments(List<FloatSegment> segments, string body, Brush bodyBrush)
-        {
-            if (string.IsNullOrEmpty(body))
-            {
-                return;
-            }
-
-            int last = 0;
-            foreach (Match match in CoordPattern.Matches(body))
-            {
-                if (match.Index > last)
-                {
-                    segments.Add(MakeSegment(body.Substring(last, match.Index - last), bodyBrush));
-                }
-                segments.Add(MakeSegment(match.Value, _coordBrush));
-                last = match.Index + match.Length;
-            }
-            if (last < body.Length)
-            {
-                segments.Add(MakeSegment(body.Substring(last), bodyBrush));
-            }
-        }
+        private IEnumerable<FloatSegment> BodySegments(string text, Brush body) =>
+            ChatMessage.BodyParts(text, body, _coordBrush).Select(p => MakeSegment(p.Text, p.Color));
 
         private static FloatSegment MakeSegment(string text, Brush brush) =>
             new FloatSegment { Text = text, Brush = brush };

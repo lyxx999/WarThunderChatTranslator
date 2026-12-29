@@ -149,6 +149,27 @@
                                         ToolTipService.ToolTip="恢复为 #FF527AFF" />
                                 </StackPanel>
                             </labs:SettingsCard>
+                            <labs:SettingsCard MaxWidth="2000" Header="小队文本颜色"
+                                Description="用于小队频道和已登记的小队队友。本人昵称和坐标保留各自的颜色。">
+                                <labs:SettingsCard.HeaderIcon>
+                                    <FontIcon Glyph="&#xe8d3;" />
+                                </labs:SettingsCard.HeaderIcon>
+                                <StackPanel Orientation="Horizontal">
+                                    <Rectangle
+                                        x:Name="SquadColorPreview"
+                                        Width="30"
+                                        Height="30"
+                                        Margin="0,0,10,0"
+                                        Fill="{x:Bind SquadPreviewBrush, Mode=TwoWay}" />
+                                    <Button Click="Squad_Button_Click" Content="选择颜色" />
+                                    <Button
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Click="Squad_Reset_Click"
+                                        Content="恢复默认"
+                                        ToolTipService.ToolTip="恢复为 #FF0FFF0E" />
+                                </StackPanel>
+                            </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="敌军文本颜色">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8d3;" />
@@ -236,7 +257,7 @@
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="玩家性质与颜色"
-                                Description="按昵称正则从上到下匹配，忽略大小写。按回车或移开焦点保存，切换玩家性质时使用默认色。">
+                                Description="本人优先，其次是小队队友，最后是自定义。同类按顺序匹配第一条，忽略大小写。输入昵称正则后按回车或移开焦点保存。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xE77B;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -249,7 +270,7 @@
                             </labs:SettingsCard>
                             <StackPanel x:Name="PlayerRows" Spacing="4" Margin="0,4" />
                             <labs:SettingsCard x:Name="TestPlayerCard" MaxWidth="2000" Header="昵称预览"
-                                Visibility="Collapsed" Description="输入昵称，查看第一条命中的颜色。">
+                                Visibility="Collapsed" Description="输入昵称，按规则优先级预览配色。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xE890;" />
                                 </labs:SettingsCard.HeaderIcon>

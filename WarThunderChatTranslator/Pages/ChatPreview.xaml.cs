@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.Linq;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -70,7 +71,7 @@ public sealed partial class ChatPreview : UserControl
         Lines.Children.Clear();
         Lines.Background = new SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = opacity / 100 };
         Details.Text = $"{size:0.#} px  ·  背景 {opacity:0}%";
-        var originalColor = ColorOf("#80FFFFFF");
+        var squadColor = ColorOf(GetSettings("SquadFontColor") ?? PlayerStyle.SquadGreen);
 
         void Line(bool originalLine, params (string Text, Brush Color)[] parts)
         {
@@ -124,13 +125,18 @@ public sealed partial class ChatPreview : UserControl
             nick.Equals(_sample, StringComparison.OrdinalIgnoreCase) ? "Vega_5" : nick;
 
         void Player(string time, string mode, string nick, PlayerStyle style, Brush team,
-            string body, string source, string coordinate = "")
+            string body, string source)
         {
-            var nameColor = style?.NameColor(system, value => ColorOf(value)) ?? team;
-            var bodyColor = style?.BodyColor(nameColor, ally);
-            Line(false, (time + " ", normal), (ChatMessage.FormatChannel(mode, tags), nameColor),
-                (nick + ": ", nameColor), (body, bodyColor ?? normal), (coordinate, coord));
-            if (original) Line(true, (source, bodyColor ?? originalColor));
+            var colors = PlayerStyle.Resolve(style, mode, system, ally, squadColor, value => ColorOf(value));
+            var textColor = colors.Body ?? (FloatWindow.RadioMessages.IsRadio(source) ? team : normal);
+            var prefix = new (string Text, Brush Color)[]
+            {
+                (time + " ", normal),
+                (ChatMessage.FormatChannel(mode, tags), colors.Channel ?? team),
+                (nick + ": ", colors.Name ?? team)
+            };
+            Line(false, prefix.Concat(ChatMessage.BodyParts(body, textColor, coord)).ToArray());
+            if (original) Line(true, ChatMessage.BodyParts(source, textColor, coord).ToArray());
         }
 
         var self = Example(PlayerRole.Self) ?? new PlayerStyle(PlayerRole.Self);
@@ -138,12 +144,12 @@ public sealed partial class ChatPreview : UserControl
         bool testing = _sample.Length > 0;
         var first = testing ? ChatService.StyleFor(_sample) : self;
         var custom = Example(PlayerRole.Custom);
-        Player("2:14", "友军", testing ? _sample : "北风", first, ally,
-            "掩护我，敌人在 ", "Cover me, enemy at [B2]", "[B2]");
-        if (first?.Role != PlayerRole.Self)
-            Player("2:15", "友军", Alias("北风"), self, ally, "我去占领 A 点。", "I'll take A.");
+        var firstName = testing ? _sample : "北风";
+        Player("2:14", "友军", firstName, first, ally, "掩护我，敌人在 [B2]", "Cover me, enemy at [B2]");
+        // 同一 ID 在两个频道的颜色对照，不在昵称旁添加角色说明。
+        Player("2:15", "小队", firstName, first, ally, "我去占领 A 点。", "I'll take A.");
         if (first?.Role != PlayerRole.Squadmate)
-            Player("2:16", "友军", Alias("Fox_21"), squad, ally, "收到，我来掩护！", "Got it, covering you!");
+            Player("2:16", "小队", Alias("Fox_21"), squad, ally, "收到，我来掩护！", "Got it, covering you!");
         if (custom != null && first?.Role != PlayerRole.Custom)
             Player("2:17", "友军", Alias("Orion_9"), custom, ally, "我负责右侧。", "I'll watch the right.");
         // 未命中的测试昵称已在第一行展示普通友军色。

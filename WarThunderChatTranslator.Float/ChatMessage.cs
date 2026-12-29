@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 
 namespace WarThunderChatTranslator.Entities
 {
@@ -14,11 +12,39 @@ namespace WarThunderChatTranslator.Entities
         public bool Enemy { get; set; }
         public string Mode { get; set; }
 
-        // 频道名来自 gamechat.mode，方括号和尾部间隔由浮窗与设置预览统一添加。
+        // gamechat.mode 是本地化频道名。只比较频道字段，避免正文或昵称误触发。
+        private static readonly HashSet<string> SquadChannels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "小队", "小隊", "Squad", "Escouade", "Plotone", "Staffel", "Escuadrón", "Отряд",
+            "Oddział", "Skupině", "Manga", "分隊", "Esquadrão", "Загін", "Odred", "osztag",
+            "편대", "Звяз", "Detașament", "Biên đội"
+        };
+
+        private static string ChannelName(string mode) => (mode ?? "").Replace("\t", "").Trim();
+
+        public static bool IsSquadChannel(string mode) => SquadChannels.Contains(ChannelName(mode));
+
         public static string FormatChannel(string mode, bool show)
         {
-            if (!show || string.IsNullOrWhiteSpace(mode)) return "";
-            return $"[{mode.Replace("\t", "").Trim()}] ";
+            var name = ChannelName(mode);
+            return show && name.Length > 0 ? $"[{name}] " : "";
+        }
+
+        // 只拆分正文，不处理频道、昵称或时间。原文、译文及预览共用相同的坐标规则。
+        private static readonly Regex CoordPattern = new(
+            @"[[［][A-Za-z]{1,3}[0-9]{1,3}[^[\]］]{0,20}[]］]", RegexOptions.Compiled);
+
+        public static IEnumerable<(string Text, T Color)> BodyParts<T>(string text, T body, T coord)
+        {
+            if (string.IsNullOrEmpty(text)) yield break;
+            int start = 0;
+            foreach (Match match in CoordPattern.Matches(text))
+            {
+                if (match.Index > start) yield return (text[start..match.Index], body);
+                yield return (match.Value, coord);
+                start = match.Index + match.Length;
+            }
+            if (start < text.Length) yield return (text[start..], body);
         }
 
         public int Time { get; set; }

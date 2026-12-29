@@ -129,13 +129,12 @@
                                                              TextWrapping="Wrap" />
                                     </Grid>
                                 </Grid>
-                                <TextBlock Text="{Binding OriginalLine}"
+                                <fw:SegmentTextBlock Segments="{Binding OriginalSegments}"
                                            Opacity="{Binding TextOpacity}"
                                            FontSize="12"
                                            LineHeight="{Binding OriginalLineHeight}"
                                            Style="{StaticResource RowTextStyle}"
                                            TextWrapping="Wrap"
-                                           Foreground="{Binding OriginalBrush}"
                                            Visibility="{Binding OriginalVisibility}" />
                             </StackPanel>
                         </DataTemplate>

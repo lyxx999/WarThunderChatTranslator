@@ -18,8 +18,8 @@ namespace WarThunderChatTranslator.Pages
 {
     public sealed partial class FontPage : Page
     {
-        public Color FontColor { get; set; }
         public Brush AllyPreviewBrush { get; set; }
+        public Brush SquadPreviewBrush { get; set; }
         public Brush EnemyPreviewBrush { get; set; }
         public Brush SystemPreviewBrush { get; set; }
         public Brush NeutralPreviewBrush { get; set; }
@@ -73,6 +73,8 @@ namespace WarThunderChatTranslator.Pages
             internal readonly TextBox Pattern = new() { PlaceholderText = "昵称正则，如 ^Ace_77$", MaxLength = 160 };
             internal readonly ComboBox Role = new() { Width = 126, ItemsSource = new[] { "自定义", "玩家本人", "小队队友" } };
             internal readonly Rectangle Swatch = new() { Width = 30, Height = 30 };
+            internal readonly Button Pick = new() { Content = "选择颜色" };
+            internal readonly Button Reset = new() { Content = new FontIcon { Glyph = "\uE72C", FontSize = 14 } };
             internal readonly TextBlock Status = new() { TextWrapping = TextWrapping.Wrap, Opacity = .8, FontSize = 12 };
             internal readonly Grid Card = new() { Padding = new Thickness(14, 10, 14, 10), RowSpacing = 6, ColumnSpacing = 10,
                 CornerRadius = new CornerRadius(6), Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"] };
@@ -110,15 +112,13 @@ namespace WarThunderChatTranslator.Pages
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row.Role, "玩家性质");
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row.Pattern, "昵称正则");
             ToolTipService.SetToolTip(row.Role, "玩家性质");
-            var pick = new Button { Content = "选择颜色" };
-            var reset = new Button { Content = new FontIcon { Glyph = "\uE72C", FontSize = 14 } };
-            ToolTipService.SetToolTip(reset, "恢复该性质的默认颜色");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(reset, "恢复默认颜色");
+            ToolTipService.SetToolTip(row.Reset, "恢复该性质的默认颜色");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row.Reset, "恢复默认颜色");
             var remove = new Button { Content = "删除规则" };
             var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             controls.Children.Add(row.Swatch);
-            controls.Children.Add(pick);
-            controls.Children.Add(reset);
+            controls.Children.Add(row.Pick);
+            controls.Children.Add(row.Reset);
             controls.Children.Add(remove);
 
             var card = row.Card;
@@ -155,12 +155,12 @@ namespace WarThunderChatTranslator.Pages
                 row.Style = new PlayerStyle((PlayerRole)row.Role.SelectedIndex);
                 CommitRow(row);
             };
-            reset.Click += (_, _) =>
+            row.Reset.Click += (_, _) =>
             {
                 row.Style = new PlayerStyle(row.Style.Role);
                 CommitRow(row);
             };
-            pick.Click += async (_, _) =>
+            row.Pick.Click += async (_, _) =>
             {
                 var dialog = new ColorPickerDialog(PlayerColor(row.Style), false)
                 {
@@ -181,7 +181,8 @@ namespace WarThunderChatTranslator.Pages
 
         private Color PlayerColor(PlayerStyle style)
         {
-            var hex = style.NameColor(ApplicationConfig.GetSettings("SystemFontColor") ?? "#FFD4A017", value => value);
+            var hex = style.NameColor(ApplicationConfig.GetSettings("SystemFontColor") ?? "#FFD4A017",
+                ApplicationConfig.GetSettings("SquadFontColor") ?? "#FF0FFF0E", value => value);
             return ToColor(hex.Length == 7 ? "FF" + hex.Substring(1) : hex);
         }
 
@@ -189,14 +190,16 @@ namespace WarThunderChatTranslator.Pages
 
         private bool PreviewRow(PlayerRuleRow row)
         {
+            row.Pick.IsEnabled = row.Reset.IsEnabled = row.Style.Role != PlayerRole.Squadmate;
             var color = PlayerColor(row.Style);
             row.Swatch.Fill = new SolidColorBrush(color);
             var hex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
             var hint = row.Style.Role switch
             {
-                PlayerRole.Self => row.Style.Override == null ? "昵称跟随系统色，正文跟随友军色" : "正文跟随友军色",
-                PlayerRole.Squadmate => "正文与昵称同色",
-                _ => "仅更改频道和昵称"
+                PlayerRole.Self => (row.Style.Override == null ? "昵称跟随系统色" : "昵称保留指定色") +
+                    "，小队频道的标识和正文使用小队色，其他频道正文使用友军色",
+                PlayerRole.Squadmate => "所有频道的标识、昵称和正文跟随「小队文本颜色」",
+                _ => "仅调整小队频道以外的频道标识和昵称"
             };
             if (string.IsNullOrWhiteSpace(row.Pattern.Text))
             {
@@ -263,7 +266,7 @@ namespace WarThunderChatTranslator.Pages
             PlayerRuleStatus.ClearValue(TextBlock.ForegroundProperty);
             if (style == null)
             {
-                PlayerRuleStatus.Text = name.Length == 0 ? $"已保存 {playerRows.Count(r => r.Saved != null)} 条规则" : "未匹配，使用阵营色";
+                PlayerRuleStatus.Text = name.Length == 0 ? $"已保存 {playerRows.Count(r => r.Saved != null)} 条规则" : "未匹配，按频道和阵营配色";
                 return;
             }
             var color = PlayerColor(style);
@@ -274,6 +277,7 @@ namespace WarThunderChatTranslator.Pages
         private void InitializeFontColors()
         {
             AllyPreviewBrush = new SolidColorBrush(GetFontColor("AllyFontColor"));
+            SquadPreviewBrush = new SolidColorBrush(GetFontColor("SquadFontColor"));
             EnemyPreviewBrush = new SolidColorBrush(GetFontColor("EnemyFontColor"));
             SystemPreviewBrush = new SolidColorBrush(GetFontColor("SystemFontColor"));
             NeutralPreviewBrush = new SolidColorBrush(GetFontColor("NeutralFontColor"));
@@ -487,86 +491,65 @@ namespace WarThunderChatTranslator.Pages
             return Color.FromArgb((byte)alpha, (byte)red, (byte)green, (byte)blue);
         }
 
-        private async void OnColorButtonClick(string settingKey, Brush previewBrush, Shape colorPreview)
+        private async void OnColorButtonClick(string settingKey, Shape preview, Action<Brush> setBrush)
         {
-            FontColor = GetFontColor(settingKey); // 选色初值 = 该项当前颜色
-            var colorPickerDialog = new ColorPickerDialog(FontColor)
+            var dialog = new ColorPickerDialog(GetFontColor(settingKey))
             {
-                XamlRoot = this.XamlRoot,
+                XamlRoot = XamlRoot,
                 Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style
             };
-            var result = await colorPickerDialog.ShowAsync();
-            if (result == ContentDialogResult.Primary)
-            {
-                FontColor = colorPickerDialog.pickerColor;
-                ApplicationConfig.SaveSettings(settingKey, FontColor.ToString());
-                previewBrush = new SolidColorBrush(FontColor);
-                colorPreview.Fill = previewBrush;
-                RefreshPalette(settingKey);
-            }
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                SetColor(settingKey, dialog.pickerColor.ToString(), preview, setBrush);
         }
 
-        private void Ally_Button_Click(object sender, RoutedEventArgs e)
-        {
-            OnColorButtonClick("AllyFontColor", AllyPreviewBrush, AllyColorPreview);
-            AllyPreviewBrush = new SolidColorBrush(FontColor); // Update the reference after the async operation
-        }
+        private void Ally_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("AllyFontColor", AllyColorPreview, b => AllyPreviewBrush = b);
 
-        private void Enemy_Button_Click(object sender, RoutedEventArgs e)
-        {
-            OnColorButtonClick("EnemyFontColor", EnemyPreviewBrush, EnemyColorPreview);
-            EnemyPreviewBrush = new SolidColorBrush(FontColor); // Update the reference after the async operation
-        }
+        private void Squad_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("SquadFontColor", SquadColorPreview, b => SquadPreviewBrush = b);
 
-        private void System_Button_Click(object sender, RoutedEventArgs e)
-        {
-            OnColorButtonClick("SystemFontColor", SystemPreviewBrush, SystemColorPreview);
-            SystemPreviewBrush = new SolidColorBrush(FontColor); // Update the reference after the async operation
-        }
+        private void Enemy_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("EnemyFontColor", EnemyColorPreview, b => EnemyPreviewBrush = b);
 
-        private void Neutral_Button_Click(object sender, RoutedEventArgs e)
-        {
-            OnColorButtonClick("NeutralFontColor", NeutralPreviewBrush, NeutralColorPreview);
-            NeutralPreviewBrush = new SolidColorBrush(FontColor); // Update the reference after the async operation
-        }
+        private void System_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("SystemFontColor", SystemColorPreview, b => SystemPreviewBrush = b);
 
-        private void Coord_Button_Click(object sender, RoutedEventArgs e)
-        {
-            OnColorButtonClick("CoordFontColor", CoordPreviewBrush, CoordColorPreview);
-            CoordPreviewBrush = new SolidColorBrush(FontColor); // Update the reference after the async operation
-        }
+        private void Neutral_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("NeutralFontColor", NeutralColorPreview, b => NeutralPreviewBrush = b);
 
-        private void Outline_Button_Click(object sender, RoutedEventArgs e)
-        {
-            OnColorButtonClick("FloatWindow_OutlineColor", OutlinePreviewBrush, OutlineColorPreview);
-            OutlinePreviewBrush = new SolidColorBrush(FontColor); // Update the reference after the async operation
-        }
+        private void Coord_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("CoordFontColor", CoordColorPreview, b => CoordPreviewBrush = b);
+
+        private void Outline_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("FloatWindow_OutlineColor", OutlineColorPreview, b => OutlinePreviewBrush = b);
 
         // ---------- 颜色恢复默认（默认值与 App.InitializeDefaultSettings 一致） ----------
 
         private void Ally_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("AllyFontColor", "#FF527AFF", AllyColorPreview, b => AllyPreviewBrush = b);
+            SetColor("AllyFontColor", "#FF527AFF", AllyColorPreview, b => AllyPreviewBrush = b);
+
+        private void Squad_Reset_Click(object sender, RoutedEventArgs e) =>
+            SetColor("SquadFontColor", "#FF0FFF0E", SquadColorPreview, b => SquadPreviewBrush = b);
 
         private void Enemy_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("EnemyFontColor", "#FFF25A54", EnemyColorPreview, b => EnemyPreviewBrush = b);
+            SetColor("EnemyFontColor", "#FFF25A54", EnemyColorPreview, b => EnemyPreviewBrush = b);
 
         private void System_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("SystemFontColor", "#FFD4A017", SystemColorPreview, b => SystemPreviewBrush = b);
+            SetColor("SystemFontColor", "#FFD4A017", SystemColorPreview, b => SystemPreviewBrush = b);
 
         private void Neutral_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("NeutralFontColor", "#FFC0C0C0", NeutralColorPreview, b => NeutralPreviewBrush = b);
+            SetColor("NeutralFontColor", "#FFC0C0C0", NeutralColorPreview, b => NeutralPreviewBrush = b);
 
         private void Coord_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("CoordFontColor", "#FF00FF50", CoordColorPreview, b => CoordPreviewBrush = b);
+            SetColor("CoordFontColor", "#FF00FF50", CoordColorPreview, b => CoordPreviewBrush = b);
 
         private void OutlineColor_Reset_Click(object sender, RoutedEventArgs e) =>
-            ResetColor("FloatWindow_OutlineColor", "#FFFFFFFF", OutlineColorPreview, b => OutlinePreviewBrush = b);
+            SetColor("FloatWindow_OutlineColor", "#FFFFFFFF", OutlineColorPreview, b => OutlinePreviewBrush = b);
 
-        private void ResetColor(string settingKey, string defaultColor, Shape preview, Action<Brush> setBrush)
+        private void SetColor(string settingKey, string hex, Shape preview, Action<Brush> setBrush)
         {
-            var brush = new SolidColorBrush(ToColor(defaultColor));
-            ApplicationConfig.SaveSettings(settingKey, defaultColor);
-            FontColor = brush.Color;
+            var brush = new SolidColorBrush(ToColor(hex));
+            ApplicationConfig.SaveSettings(settingKey, hex);
             setBrush(brush);
             preview.Fill = brush;
             RefreshPalette(settingKey);
@@ -574,13 +557,15 @@ namespace WarThunderChatTranslator.Pages
 
         private void RefreshPalette(string settingKey)
         {
-            if (settingKey == "SystemFontColor")
+            bool refreshRules = settingKey is "SystemFontColor" or "SquadFontColor";
+            if (refreshRules)
             {
-                foreach (var row in playerRows.Where(r => r.Style.Role == PlayerRole.Self && r.Style.Override == null))
+                var role = settingKey == "SquadFontColor" ? PlayerRole.Squadmate : PlayerRole.Self;
+                foreach (var row in playerRows.Where(r => r.Style.Role == role))
                     PreviewRow(row);
                 RefreshPlayerPreview();
             }
-            NotifyFloatWindow(refreshPreview: settingKey != "SystemFontColor");
+            NotifyFloatWindow(refreshPreview: !refreshRules);
         }
 
     }

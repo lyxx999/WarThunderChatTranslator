@@ -43,7 +43,8 @@ namespace WarThunderChatTranslator.FloatWindow
         public Visibility InkVisibility { get; set; }
         public Brush OriginalBrush { get; set; }
         public Brush PlayerBrush { get; set; }
-        internal Brush MessageBrush { get; set; }
+        internal Brush ChannelBrush { get; set; }
+        public List<FloatSegment> OriginalSegments { get; set; }
 
         /// <summary>原文行（可隐藏）</summary>
         public string OriginalLine { get; set; }
