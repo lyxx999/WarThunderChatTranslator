@@ -26,7 +26,7 @@ namespace WarThunderChatTranslator.Helpers
             catch (FormatException) { return PlayerColors.Parse(""); }
         });
         private static volatile PlayerColors editedColors;
-        public static string NameColor(string sender) => (editedColors ?? SavedColors.Value).Match(sender);
+        public static PlayerStyle StyleFor(string sender) => (editedColors ?? SavedColors.Value).Match(sender);
         internal static void SetColors(PlayerColors value) => editedColors = value;
 
         public static Task<string> Translate(ChatMessage message) =>

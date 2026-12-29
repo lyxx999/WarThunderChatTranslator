@@ -32,7 +32,7 @@ namespace WarThunderChatTranslator.FloatWindow
         private const double MinFloatHeight = 110;
         private const double HitZone = 12;
         public const int MaxMessages = 50;
-        public Func<string, string> PlayerColor { get; set; }
+        public Func<string, PlayerStyle> PlayerStyleFor { get; set; }
 
         // Win32 扩展样式
         private const int GWL_EXSTYLE = -20;
@@ -42,6 +42,7 @@ namespace WarThunderChatTranslator.FloatWindow
         private double _displayDuration = 3;
         private double _fadeSpeed = 0.5;
         private double _targetOpacity = 0.40;
+        private double _textOpacity = 1;
         private bool _showOriginal;
         private bool _showChannelTag = true;
         private bool _pinned;
@@ -206,8 +207,9 @@ namespace WarThunderChatTranslator.FloatWindow
             _lineSpacing = Math.Max(0, Math.Min(lineSpacing, 24));
             RefreshLineMetrics();
 
-            // 整组文字合成后再设置不透明度，避免多层描边叠加变深。
-            ContentGrid.Opacity = Math.Clamp(textOpacity ?? 1, 0, 1);
+            // 统一不透明度只作用于文字层，描边始终保留选色器设置的透明度。
+            _textOpacity = Math.Clamp(textOpacity ?? 1, 0, 1);
+            Placeholder.Opacity = _textOpacity;
             Placeholder.Foreground = textOpacity.HasValue ? Brushes.White : MakeBrush("#66FFFFFF");
             Brush TextBrush(Brush brush)
             {
@@ -217,7 +219,6 @@ namespace WarThunderChatTranslator.FloatWindow
                 return new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B));
             }
             _originalBrush = TextBrush(MakeBrush("#80FFFFFF"));
-            if (textOpacity.HasValue) _outlineColor.A = 255;
             if (palette != null)
             {
                 if (palette.AllyBrush != null) _allyBrush = TextBrush(palette.AllyBrush);
@@ -324,18 +325,22 @@ namespace WarThunderChatTranslator.FloatWindow
 
             foreach (var m in pool) // 时间序、最新在最后
             {
-                var playerBrush = PlayerColor?.Invoke(m.Sender) is string color ? MakeBrush(color) : null;
-                var segments = BuildSegments(m, playerBrush);
+                var style = PlayerStyleFor?.Invoke(m.Sender);
+                var playerBrush = style?.NameColor(_systemBrush, MakeBrush);
+                var messageBrush = style?.BodyColor(playerBrush, _allyBrush);
+                var segments = BuildSegments(m, playerBrush, messageBrush);
                 items.Add(new FloatMessageItem
                 {
                     Message = m,
+                    TextOpacity = _textOpacity,
                     InkOffset = pixel,
                     InkVisibility = _enhanceNative ? Visibility.Visible : Visibility.Collapsed,
                     PlayerBrush = playerBrush,
+                    MessageBrush = messageBrush,
                     Segments = segments,
                     Line = string.Concat(segments.Select(s => s.Text)),
                     OriginalLine = m.Msg,
-                    OriginalBrush = _originalBrush,
+                    OriginalBrush = messageBrush ?? _originalBrush,
                     OriginalVisibility = OriginalVisibilityFor(m),
                     RowLineHeight = _rowLineHeight,
                     OriginalLineHeight = _originalLineHeight,
@@ -439,7 +444,7 @@ namespace WarThunderChatTranslator.FloatWindow
             var container = MessageList.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
             void Replace()
             {
-                var segments = BuildSegments(row, item.PlayerBrush);
+                var segments = BuildSegments(row, item.PlayerBrush, item.MessageBrush);
                 item.Replace(segments, string.Concat(segments.Select(s => s.Text)), OriginalVisibilityFor(row));
                 if (!_userScrolledUp && IsVisible)
                     Dispatcher.BeginInvoke(new Action(ScrollToBottom), DispatcherPriority.Background);
@@ -581,11 +586,11 @@ namespace WarThunderChatTranslator.FloatWindow
 
         /// <summary>
         /// 拼一行：时间 [频道] 名字: 正文，逐段取色（对齐游戏内聊天）。
-        /// 玩家规则仅覆盖频道与昵称，正文保持游戏配色。
+        /// 玩家性质可指定正文色，自定义规则只覆盖频道和昵称。
         /// 无线电用阵营色，手打消息用中性色。
         /// 正文里的网格坐标再单独拆一段，用「坐标颜色」（游戏里坐标是被单独包了色标签的）。
         /// </summary>
-        private List<FloatSegment> BuildSegments(ChatMessage m, Brush playerBrush)
+        private List<FloatSegment> BuildSegments(ChatMessage m, Brush playerBrush, Brush messageBrush)
         {
             bool systemMsg = string.IsNullOrEmpty(m.Sender) && m.Enemy;
             var senderBrush = systemMsg ? _systemBrush : (m.Enemy ? _enemyBrush : _allyBrush);
@@ -609,7 +614,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
             string sender = string.IsNullOrEmpty(m.Sender) ? "系统" : m.Sender;
             segments.Add(MakeSegment($"{sender}: ", playerBrush ?? senderBrush));
-            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, bodyBrush);
+            AddBodySegments(segments, m.TranslatedMessage ?? m.Msg, messageBrush ?? bodyBrush);
             return segments;
         }
 

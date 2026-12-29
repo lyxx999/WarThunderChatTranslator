@@ -115,20 +115,22 @@
                                             <TranslateTransform X="{Binding Ox_SW}" Y="{Binding Oy_SW}" />
                                         </TextBlock.RenderTransform>
                                     </TextBlock>
-                                    <!-- 原生常规体增加一层同色笔画，偏移一个物理像素，不改变字宽或行高。 -->
-                                    <fw:SegmentTextBlock Segments="{Binding InkSegments}" Opacity="0.65"
-                                                         Visibility="{Binding InkVisibility}"
-                                                         Style="{StaticResource RowTextStyle}" TextWrapping="Wrap">
-                                        <fw:SegmentTextBlock.RenderTransform>
-                                            <TranslateTransform X="{Binding InkOffset}" />
-                                        </fw:SegmentTextBlock.RenderTransform>
-                                    </fw:SegmentTextBlock>
-                                    <!-- 主文字（顶层）：分段着色，各段颜色由代码给出 -->
-                                    <fw:SegmentTextBlock Segments="{Binding Segments}"
-                                                         Style="{StaticResource RowTextStyle}"
-                                                         TextWrapping="Wrap" />
+                                    <!-- 合成文字与增强笔画后调节透明度，描边在本层之外。 -->
+                                    <Grid Opacity="{Binding TextOpacity}">
+                                        <fw:SegmentTextBlock Segments="{Binding InkSegments}" Opacity="0.65"
+                                                             Visibility="{Binding InkVisibility}"
+                                                             Style="{StaticResource RowTextStyle}" TextWrapping="Wrap">
+                                            <fw:SegmentTextBlock.RenderTransform>
+                                                <TranslateTransform X="{Binding InkOffset}" />
+                                            </fw:SegmentTextBlock.RenderTransform>
+                                        </fw:SegmentTextBlock>
+                                        <fw:SegmentTextBlock Segments="{Binding Segments}"
+                                                             Style="{StaticResource RowTextStyle}"
+                                                             TextWrapping="Wrap" />
+                                    </Grid>
                                 </Grid>
                                 <TextBlock Text="{Binding OriginalLine}"
+                                           Opacity="{Binding TextOpacity}"
                                            FontSize="12"
                                            LineHeight="{Binding OriginalLineHeight}"
                                            Style="{StaticResource RowTextStyle}"

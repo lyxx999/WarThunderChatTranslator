@@ -38,10 +38,12 @@ namespace WarThunderChatTranslator.FloatWindow
             }
         }
 
+        public double TextOpacity { get; set; } = 1;
         public double InkOffset { get; set; }
         public Visibility InkVisibility { get; set; }
         public Brush OriginalBrush { get; set; }
         public Brush PlayerBrush { get; set; }
+        internal Brush MessageBrush { get; set; }
 
         /// <summary>原文行（可隐藏）</summary>
         public string OriginalLine { get; set; }

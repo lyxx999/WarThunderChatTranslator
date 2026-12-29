@@ -26,11 +26,11 @@ public sealed partial class ChatPreview : UserControl
     {
         bool unified = UnifiedTextOpacity;
         double textOpacity = unified ? TextOpacityPercent / 100.0 : 1;
-        Brush ColorOf(string value)
+        Brush ColorOf(string value, bool isText = true)
         {
             var hex = value?.TrimStart('#') ?? "";
             if (hex.Length == 6) hex = "FF" + hex;
-            if (unified && hex.Length == 8) hex = "FF" + hex.Substring(2);
+            if (isText && unified && hex.Length == 8) hex = "FF" + hex.Substring(2);
             return new SolidColorBrush(hex.Length == 8 && uint.TryParse(hex, NumberStyles.HexNumber,
                 CultureInfo.InvariantCulture, out _) ? FontPage.ToColor(hex) : Microsoft.UI.Colors.White);
         }
@@ -47,7 +47,7 @@ public sealed partial class ChatPreview : UserControl
         var tags = GetSettings("FloatWindow_ShowChannelTag") != "false";
         var original = GetSettings("FloatWindow_ShowOriginal") == "true";
         var stroke = GetSettings("FloatWindow_Outline") == "true" ? Number("FloatWindow_OutlineWidth", 1) : 0;
-        var outline = ColorOf(GetSettings("FloatWindow_OutlineColor"));
+        var outline = ColorOf(GetSettings("FloatWindow_OutlineColor"), isText: false);
         var nameSetting = GetSettings("FontFamily") ?? FloatWindow.FloatWindow.NativeFontName;
         bool native = nameSetting == FloatWindow.FloatWindow.NativeFontName;
         var family = new FontFamily(native ? "Microsoft YaHei" : nameSetting);
@@ -62,15 +62,21 @@ public sealed partial class ChatPreview : UserControl
         Lines.Children.Clear();
         Lines.Background = new SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = opacity / 100 };
         Details.Text = $"{size:0.#} px  ·  背景 {opacity:0}%";
-        Brush Player(string nick) =>
-            ChatService.NameColor(nick) is string color ? ColorOf(color) : null;
+        (Brush Name, Brush Body) Player(string nick)
+        {
+            var style = ChatService.StyleFor(nick);
+            var player = style?.NameColor(system, value => ColorOf(value));
+            return (player, style?.BodyColor(player, ally));
+        }
         var first = Player(name);
         var second = Player("Falcon");
         var originalColor = ColorOf("#80FFFFFF");
 
-        void Line(double fontSize, params (string Text, Brush Color)[] parts)
+        void Line(bool originalLine, params (string Text, Brush Color)[] parts)
         {
-            var row = new Grid { Opacity = textOpacity };
+            double fontSize = originalLine ? 12 : size;
+            var row = new Grid();
+            var foreground = new Grid { Opacity = textOpacity };
             void Layer(double x, double y, Brush tint, double strength = 1)
             {
                 var label = new TextBlock
@@ -98,22 +104,23 @@ public sealed partial class ChatPreview : UserControl
                         label.Inlines.Add(new Run { Text = span.Value, Foreground = tint ?? ink,
                             FontFamily = span.Value[0] <= 0x052F ? latin : family });
                 }
-                row.Children.Add(label);
+                (tint == null ? foreground : row).Children.Add(label);
             }
-            if (stroke > 0)
+            if (stroke > 0 && !originalLine)
                 for (int i = 0; i < 8; i++)
                     Layer(stroke * Math.Cos(i * Math.PI / 4), stroke * Math.Sin(i * Math.PI / 4), outline);
-            if (native && weight.Weight == 400 && fontSize == size)
+            if (native && weight.Weight == 400 && !originalLine)
                 Layer(1 / (XamlRoot?.RasterizationScale ?? 1), 0, null, .65);
             Layer(0, 0, null);
+            row.Children.Add(foreground);
             Lines.Children.Add(row);
         }
 
-        Line(size, ("2:14 ", normal), (tags ? "[队伍] " : "", first ?? ally), (name + ": ", first ?? ally),
-            ("掩护我，敌人在 ", normal), ("[B2]", coord));
-        if (original) Line(12, ("Cover me, enemy at [B2]", originalColor));
-        Line(size, ("2:19 ", normal), (tags ? "[全体] " : "", second ?? enemy), ("Falcon: ", second ?? enemy), ("打得漂亮！", normal));
-        if (original) Line(12, ("Nice shot!", originalColor));
-        Line(size, ("2:24 ", normal), ("系统: 我方已占领 A 点", system));
+        Line(false, ("2:14 ", normal), (tags ? "[队伍] " : "", first.Name ?? ally), (name + ": ", first.Name ?? ally),
+            ("掩护我，敌人在 ", first.Body ?? normal), ("[B2]", coord));
+        if (original) Line(true, ("Cover me, enemy at [B2]", first.Body ?? originalColor));
+        Line(false, ("2:19 ", normal), (tags ? "[全体] " : "", second.Name ?? enemy), ("Falcon: ", second.Name ?? enemy), ("打得漂亮！", second.Body ?? normal));
+        if (original) Line(true, ("Nice shot!", second.Body ?? originalColor));
+        Line(false, ("2:24 ", normal), ("系统: 我方已占领 A 点", system));
     }
 }

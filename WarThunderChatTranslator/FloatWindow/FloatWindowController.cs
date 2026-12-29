@@ -749,7 +749,7 @@ namespace WarThunderChatTranslator.FloatWindow
             string fontName = ApplicationConfig.GetSettings("FontFamily") ?? FloatWindow.NativeFontName;
             string fontStyle = ApplicationConfig.GetSettings("FontStyle") ?? "normal";
             // 文字颜色统一来自「字体和样式」页
-            _window.PlayerColor = ChatService.NameColor;
+            _window.PlayerStyleFor = ChatService.StyleFor;
             _window.ApplySettings(
                 _displayDuration,
                 _fadeSpeed,

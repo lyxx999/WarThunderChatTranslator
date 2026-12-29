@@ -23,15 +23,15 @@ class LiveChatTests
         Pipeline().GetAwaiter().GetResult();
         FallbackTests().GetAwaiter().GetResult();
         var colors = PlayerColors.Parse("#ffa120 ^Ace_77$\r#00ff00 ^ace_.*\n#eeeeee ^北风$");
-        Check(colors.Match("ace_77") == "#ffa120" && colors.Match("ACE_2") == "#00ff00" &&
-              colors.Match("北风") == "#eeeeee" && colors.Match("Other") == null, "regex priority");
+        Check(colors.Match("ace_77").Override == "#ffa120" && colors.Match("ACE_2").Override == "#00ff00" &&
+              colors.Match("北风") == new PlayerStyle(PlayerRole.Custom, "#eeeeee") && colors.Match("Other") == null, "regex priority");
         foreach (var invalid in new[] { "#NONSEN ^Jack$", "#ffffff (unclosed" })
         {
             try { PlayerColors.Parse(invalid); throw new Exception("Invalid rule accepted"); }
             catch (FormatException) { Check(true, "invalid rule rejected"); }
         }
 
-        var win = new FloatWindow { Left = -16000, Top = -16000, PlayerColor = colors.Match };
+        var win = new FloatWindow { Left = -16000, Top = -16000, PlayerStyleFor = colors.Match };
         win.ApplySettings(4, .3, .4, true, true, true, 15, "Segoe UI", "normal",
             0, new FloatPalette(), true, "#FF101010", 1);
         var times = new[] { (1, "0:01"), (426, "7:06"), (3599, "59:59"), (3600, "1:00:00"),
@@ -89,12 +89,13 @@ class LiveChatTests
             win.UpdateMessages(new[] { raw });
             var row = (FloatMessageItem)list.Items[0];
             var alpha = opacity.HasValue ? 255 : 64;
-            Check(((Grid)win.FindName("ContentGrid")).Opacity == (opacity ?? 1) &&
+            Check(((Grid)win.FindName("ContentGrid")).Opacity == 1 && row.TextOpacity == (opacity ?? 1) &&
+                ((TextBlock)win.FindName("Placeholder")).Opacity == (opacity ?? 1) &&
                 ((System.Windows.Media.SolidColorBrush)((Border)win.FindName("RootBorder")).Background).Color.A == 51 &&
                 ((System.Windows.Media.SolidColorBrush)row.Segments[0].Brush).Color.A == alpha &&
                 ((System.Windows.Media.SolidColorBrush)row.OriginalBrush).Color.A == (opacity.HasValue ? 255 : 128) &&
-                ((System.Windows.Media.SolidColorBrush)row.OutlineColor).Color.A == (opacity.HasValue ? 255 : 68),
-                "text opacity " + (opacity?.ToString() ?? "restore") + ", background unchanged");
+                ((System.Windows.Media.SolidColorBrush)row.OutlineColor).Color.A == 68,
+                "text opacity " + (opacity?.ToString() ?? "restore") + ", outline and background unchanged");
         }
         win.ApplySettings(4, .3, .4, false, true, true, 16, "Microsoft YaHei", "normal",
             4, palette, true, "#44101010", 1);
@@ -144,7 +145,54 @@ class LiveChatTests
         win.UpdateTranslation(raw);
         Check(list.Items.Count == 0, "late result ignored");
         win.Close();
+        PlayerRoleTests();
         SpawnTransition();
+    }
+
+    static void PlayerRoleTests()
+    {
+        var styles = PlayerColors.Parse("self ^Pilot$\nsquad ^Wing$\nsquad:#AABBCC ^Mate$\n#0FFF0E ^Custom$");
+        Check(styles.Match("CUSTOM").Role == PlayerRole.Custom && styles.Match("pilot").Override == null &&
+              styles.Match("wing").Role == PlayerRole.Squadmate && styles.Match("") == null, "role parsing, no role inferred by color");
+        var style = new PlayerStyle(PlayerRole.Self, "#123ABC");
+        Check(PlayerColors.Parse(PlayerColors.Format(style, "^Test Pilot$")).Match("Test Pilot") == style,
+            "role color override round trips");
+        var win = new FloatWindow { Left = -16000, Top = -16000, PlayerStyleFor = styles.Match };
+        var palette = new FloatPalette();
+        var self = new ChatMessage { Sender="Pilot", Msg="push", Mode="Team" };
+        var squad = new ChatMessage { Sender="Wing", Msg="hold", Mode="Team", Radio=true };
+        var mate = new ChatMessage { Sender="Mate", Msg="help [B2]", Mode="Team" };
+        var rows = (ItemsControl)win.FindName("MessageList");
+        FloatMessageItem Row(int i) => (FloatMessageItem)rows.Items[i];
+        void Render()
+        {
+            win.ApplySettings(4, .3, .4, true, true, true, 16, "Segoe UI", "normal",
+                4, palette, true, "#44000000", 1, .47);
+            win.UpdateMessages(new[] { self, squad, mate });
+        }
+        Render();
+        Check(Row(0).PlayerBrush.ToString()=="#FFD4A017" && Row(0).Segments[0].Brush==Row(0).PlayerBrush &&
+              Row(0).Segments.Last().Brush.ToString()=="#FF527AFF", "self follows system and ally");
+        Check(Row(1).PlayerBrush.ToString()=="#FF0FFF0E" && Row(1).Segments.All(x=>x.Brush==Row(1).PlayerBrush),
+            "squad radio uses nickname green");
+        Check(Row(2).Segments[2].Brush.ToString()=="#FFAABBCC" && Row(2).Segments.Last().Brush!=Row(2).PlayerBrush,
+            "squad custom color preserves coordinates");
+        palette.SystemBrush=System.Windows.Media.Brushes.Orange;
+        palette.AllyBrush=System.Windows.Media.Brushes.Aqua;
+        self.Radio=true;
+        squad.Radio=false;
+        Render();
+        Check(Row(0).PlayerBrush==palette.SystemBrush && Row(0).Segments.Last().Brush==palette.AllyBrush,
+            "self follows new palette without re-saving");
+        win.HideNow();
+        squad.TranslatedMessage="等一下";
+        self.TranslatedMessage="推进";
+        win.UpdateTranslation(squad);
+        win.UpdateTranslation(self);
+        Check(Row(1).Segments.Last().Brush==Row(1).PlayerBrush && Row(1).OriginalBrush==Row(1).PlayerBrush &&
+              Row(0).OriginalBrush==palette.AllyBrush && Row(0).Segments.Last().Brush==palette.AllyBrush,
+              "role colors preserved on translation and original");
+        win.Close();
     }
 
     static void SpawnTransition()

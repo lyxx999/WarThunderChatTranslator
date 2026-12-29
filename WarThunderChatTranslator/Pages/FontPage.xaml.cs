@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media;
 using WarThunderChatTranslator.Configurations;
 using WarThunderChatTranslator.Dialogs;
 using WarThunderChatTranslator.Helpers;
+using WarThunderChatTranslator.Entities;
 using Windows.UI;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -69,11 +70,13 @@ namespace WarThunderChatTranslator.Pages
 
         private sealed class PlayerRuleRow
         {
-            internal readonly TextBox Pattern = new() { PlaceholderText = "昵称正则，如 ^Ace_77$", Width = 200, MaxLength = 160 };
-            internal readonly Rectangle Swatch = new() { Width = 30, Height = 30, Margin = new Thickness(0, 0, 10, 0) };
-            internal readonly TextBlock Status = new() { MaxWidth = 210, TextWrapping = TextWrapping.Wrap };
-            internal readonly WinUICommunity.SettingsCard Card = new();
-            internal string Color;
+            internal readonly TextBox Pattern = new() { PlaceholderText = "昵称正则，如 ^Ace_77$", MaxLength = 160 };
+            internal readonly ComboBox Role = new() { Width = 126, ItemsSource = new[] { "自定义", "玩家本人", "小队队友" } };
+            internal readonly Rectangle Swatch = new() { Width = 30, Height = 30 };
+            internal readonly TextBlock Status = new() { TextWrapping = TextWrapping.Wrap, Opacity = .8, FontSize = 12 };
+            internal readonly Grid Card = new() { Padding = new Thickness(14, 10, 14, 10), RowSpacing = 6, ColumnSpacing = 10,
+                CornerRadius = new CornerRadius(6), Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"] };
+            internal PlayerStyle Style;
             internal string Saved;
         }
 
@@ -83,17 +86,14 @@ namespace WarThunderChatTranslator.Pages
         {
             var saved = ApplicationConfig.GetSettings("PlayerColorRules") ?? "";
             foreach (var line in saved.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var rule = Regex.Match(line.Trim(), @"^(#[0-9a-fA-F]{6})\s+(.+)$");
-                if (rule.Success) CreatePlayerRow(rule.Groups[1].Value, rule.Groups[2].Value);
-            }
+                if (PlayerColors.TryRead(line, out var style, out var pattern)) CreatePlayerRow(style, pattern);
             RefreshPlayerPreview();
         }
 
         private void AddPlayer_Click(object sender, RoutedEventArgs e)
         {
             var row = playerRows.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Pattern.Text))
-                ?? CreatePlayerRow("#DDA339", "");
+                ?? CreatePlayerRow(new PlayerStyle(PlayerRole.Custom), "");
             RefreshPlayerPreview();
             row.Pattern.DispatcherQueue.TryEnqueue(() =>
             {
@@ -102,22 +102,45 @@ namespace WarThunderChatTranslator.Pages
             });
         }
 
-        private PlayerRuleRow CreatePlayerRow(string color, string pattern)
+        private PlayerRuleRow CreatePlayerRow(PlayerStyle style, string pattern)
         {
-            var row = new PlayerRuleRow { Color = color, Saved = pattern.Length == 0 ? null : color + " " + pattern };
+            var row = new PlayerRuleRow { Style = style, Saved = pattern.Length == 0 ? null : PlayerColors.Format(style, pattern) };
             row.Pattern.Text = pattern;
-            row.Card.HeaderIcon = new FontIcon { Glyph = "\uE8D3" };
-            row.Card.Header = row.Pattern;
-            row.Card.Description = row.Status;
+            row.Role.SelectedIndex = (int)style.Role;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row.Role, "玩家性质");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row.Pattern, "昵称正则");
+            ToolTipService.SetToolTip(row.Role, "玩家性质");
             var pick = new Button { Content = "选择颜色" };
-            var remove = new Button { Content = "删除规则", Margin = new Thickness(12, 0, 0, 0) };
-            var controls = new StackPanel { Orientation = Orientation.Horizontal };
+            var reset = new Button { Content = new FontIcon { Glyph = "\uE72C", FontSize = 14 } };
+            ToolTipService.SetToolTip(reset, "恢复该性质的默认颜色");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(reset, "恢复默认颜色");
+            var remove = new Button { Content = "删除规则" };
+            var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             controls.Children.Add(row.Swatch);
             controls.Children.Add(pick);
+            controls.Children.Add(reset);
             controls.Children.Add(remove);
-            row.Card.Content = controls;
-            row.Card.SizeChanged += (_, args) =>
-                row.Pattern.Width = Math.Clamp(args.NewSize.Width - 350, 165, 390);
+
+            var card = row.Card;
+            card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            for (int i = 0; i < 3; i++) card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            card.Children.Add(row.Pattern);
+            card.Children.Add(row.Role);
+            card.Children.Add(controls);
+            card.Children.Add(row.Status);
+            Grid.SetColumn(row.Role, 1);
+            Grid.SetColumnSpan(row.Status, 3);
+            void Arrange(bool narrow)
+            {
+                Grid.SetRow(controls, narrow ? 1 : 0);
+                Grid.SetColumn(controls, narrow ? 0 : 2);
+                Grid.SetColumnSpan(controls, narrow ? 3 : 1);
+                Grid.SetRow(row.Status, narrow ? 2 : 1);
+            }
+            Arrange(true);
+            card.SizeChanged += (_, args) => Arrange(args.NewSize.Width < 630);
             row.Pattern.TextChanged += (_, _) => PreviewRow(row);
             row.Pattern.LostFocus += (_, _) => CommitRow(row);
             row.Pattern.KeyDown += (_, args) =>
@@ -126,16 +149,27 @@ namespace WarThunderChatTranslator.Pages
                 CommitRow(row);
                 args.Handled = true;
             };
+            row.Role.SelectionChanged += (_, _) =>
+            {
+                if (row.Role.SelectedIndex < 0 || (int)row.Style.Role == row.Role.SelectedIndex) return;
+                row.Style = new PlayerStyle((PlayerRole)row.Role.SelectedIndex);
+                CommitRow(row);
+            };
+            reset.Click += (_, _) =>
+            {
+                row.Style = new PlayerStyle(row.Style.Role);
+                CommitRow(row);
+            };
             pick.Click += async (_, _) =>
             {
-                var dialog = new ColorPickerDialog(ToColor("FF" + row.Color.Substring(1)), false)
+                var dialog = new ColorPickerDialog(PlayerColor(row.Style), false)
                 {
                     XamlRoot = XamlRoot,
                     Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style
                 };
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
                 var c = dialog.pickerColor;
-                row.Color = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+                row.Style = row.Style with { Override = $"#{c.R:X2}{c.G:X2}{c.B:X2}" };
                 CommitRow(row);
             };
             remove.Click += (_, _) => RemoveRow(row);
@@ -145,14 +179,28 @@ namespace WarThunderChatTranslator.Pages
             return row;
         }
 
-        private string RuleText(PlayerRuleRow row) => row.Color + " " + row.Pattern.Text.Trim();
+        private Color PlayerColor(PlayerStyle style)
+        {
+            var hex = style.NameColor(ApplicationConfig.GetSettings("SystemFontColor") ?? "#FFD4A017", value => value);
+            return ToColor(hex.Length == 7 ? "FF" + hex.Substring(1) : hex);
+        }
+
+        private static string RuleText(PlayerRuleRow row) => PlayerColors.Format(row.Style, row.Pattern.Text);
 
         private bool PreviewRow(PlayerRuleRow row)
         {
-            row.Swatch.Fill = new SolidColorBrush(ToColor("FF" + row.Color.Substring(1)));
+            var color = PlayerColor(row.Style);
+            row.Swatch.Fill = new SolidColorBrush(color);
+            var hex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+            var hint = row.Style.Role switch
+            {
+                PlayerRole.Self => row.Style.Override == null ? "昵称跟随系统色，正文跟随友军色" : "正文跟随友军色",
+                PlayerRole.Squadmate => "正文与昵称同色",
+                _ => "仅更改频道和昵称"
+            };
             if (string.IsNullOrWhiteSpace(row.Pattern.Text))
             {
-                row.Status.Text = row.Color + (row.Saved == null ? " · 待填写" : " · 不能为空，原规则仍生效");
+                row.Status.Text = hex + (row.Saved == null ? " · 待填写" : " · 不能为空，原规则仍生效");
                 return false;
             }
             var line = RuleText(row);
@@ -162,7 +210,7 @@ namespace WarThunderChatTranslator.Pages
                 row.Status.Text = "正则无效，未保存";
                 return false;
             }
-            row.Status.Text = row.Color + (line == row.Saved ? "" : " · 未保存");
+            row.Status.Text = $"{hex} · {hint}" + (line == row.Saved ? "" : " · 未保存");
             return true;
         }
 
@@ -195,7 +243,7 @@ namespace WarThunderChatTranslator.Pages
             catch (FormatException ex) { row.Status.Text = ex.Message; return false; }
             catch (Exception) { row.Status.Text = "保存失败，请重试"; return false; }
             row.Saved = next;
-            row.Status.Text = row.Color;
+            PreviewRow(row);
             RefreshPlayerPreview();
             NotifyFloatWindow();
             return true;
@@ -210,11 +258,16 @@ namespace WarThunderChatTranslator.Pages
             TestPlayerCard.Visibility = playerRows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             string name = PlayerSample.Text.Trim();
             Preview?.Refresh(name);
-            string color = ChatService.NameColor(name);
+            var style = ChatService.StyleFor(name);
             PlayerRuleStatus.ClearValue(TextBlock.ForegroundProperty);
-            PlayerRuleStatus.Text = name.Length == 0 ? $"已保存 {playerRows.Count(r => r.Saved != null)} 条规则"
-                : color == null ? "未匹配，使用阵营色" : name + "  " + color;
-            if (color != null) PlayerRuleStatus.Foreground = new SolidColorBrush(ToColor("FF" + color.Substring(1)));
+            if (style == null)
+            {
+                PlayerRuleStatus.Text = name.Length == 0 ? $"已保存 {playerRows.Count(r => r.Saved != null)} 条规则" : "未匹配，使用阵营色";
+                return;
+            }
+            var color = PlayerColor(style);
+            PlayerRuleStatus.Text = $"{name}  #{color.R:X2}{color.G:X2}{color.B:X2}";
+            PlayerRuleStatus.Foreground = new SolidColorBrush(color);
         }
 
         private void InitializeFontColors()
@@ -279,7 +332,7 @@ namespace WarThunderChatTranslator.Pages
         {
             ApplicationConfig.SaveSettings("FloatWindow_Outline",
                 OutlineToggle.IsOn ? "true" : "false");
-            WarThunderChatTranslator.FloatWindow.FloatWindowController.Instance?.ApplySettings();
+            NotifyFloatWindow();
         }
 
         private void OnOutlineWidthChanged()
@@ -287,7 +340,7 @@ namespace WarThunderChatTranslator.Pages
             SyncOutlineWidthInput();
             ApplicationConfig.SaveSettings("FloatWindow_OutlineWidth",
                 OutlineWidthSlider.Value.ToString("0.0", CultureInfo.InvariantCulture));
-            WarThunderChatTranslator.FloatWindow.FloatWindowController.Instance?.ApplySettings();
+            NotifyFloatWindow();
         }
 
         private void OutlineWidthResetButton_Click(object sender, RoutedEventArgs e)
@@ -448,8 +501,7 @@ namespace WarThunderChatTranslator.Pages
                 ApplicationConfig.SaveSettings(settingKey, FontColor.ToString());
                 previewBrush = new SolidColorBrush(FontColor);
                 colorPreview.Fill = previewBrush;
-                // 颜色变化：浮窗文字颜色/描边颜色实时同步
-                WarThunderChatTranslator.FloatWindow.FloatWindowController.Instance?.ApplySettings();
+                RefreshPalette(settingKey);
             }
         }
 
@@ -516,6 +568,17 @@ namespace WarThunderChatTranslator.Pages
             FontColor = brush.Color;
             setBrush(brush);
             preview.Fill = brush;
+            RefreshPalette(settingKey);
+        }
+
+        private void RefreshPalette(string settingKey)
+        {
+            if (settingKey == "SystemFontColor")
+            {
+                foreach (var row in playerRows.Where(r => r.Style.Role == PlayerRole.Self && r.Style.Override == null))
+                    PreviewRow(row);
+                RefreshPlayerPreview();
+            }
             NotifyFloatWindow();
         }
 

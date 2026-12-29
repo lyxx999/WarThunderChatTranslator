@@ -70,7 +70,7 @@
                                 </ComboBox>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="统一字体不透明度"
-                                Description="统一调整聊天文字、原文和描边，不影响背景。关闭后恢复各自的透明度。">
+                                Description="统一调整聊天文字和原文，描边和背景保持独立。关闭后恢复各自的透明度。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xE8D2;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -232,11 +232,11 @@
                                         VerticalAlignment="Center"
                                         Click="Coord_Reset_Click"
                                         Content="恢复默认"
-                                        ToolTipService.ToolTip="恢复为 #50FF00FF（游戏内坐标色：品红 + 31% 不透明度）" />
+                                        ToolTipService.ToolTip="恢复为 #FF00FF50" />
                                 </StackPanel>
                             </labs:SettingsCard>
-                            <labs:SettingsCard MaxWidth="2000" Header="玩家频道和昵称颜色"
-                                Description="按顺序匹配，忽略大小写。输入正则后按回车或移开焦点保存。">
+                            <labs:SettingsCard MaxWidth="2000" Header="玩家性质与颜色"
+                                Description="按昵称正则从上到下匹配，忽略大小写。按回车或移开焦点保存，切换玩家性质时使用默认色。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xE77B;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -247,7 +247,7 @@
                                     </StackPanel>
                                 </Button>
                             </labs:SettingsCard>
-                            <StackPanel x:Name="PlayerRows" />
+                            <StackPanel x:Name="PlayerRows" Spacing="4" Margin="0,4" />
                             <labs:SettingsCard x:Name="TestPlayerCard" MaxWidth="2000" Header="昵称预览"
                                 Visibility="Collapsed" Description="输入昵称，查看第一条命中的颜色。">
                                 <labs:SettingsCard.HeaderIcon>
