@@ -171,7 +171,7 @@
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="小队文本颜色"
-                                Description="小队频道内的标识、昵称和正文都用此色，包括本人。已登记的队友在所有频道使用此色。坐标单独着色。">
+                                Description="本人在小队频道仅正文使用此色。小队频道的其他人和已登记的队友，标识、昵称和正文都用此色。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8d3;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -257,7 +257,7 @@
                             <labs:SettingsCard
                                 MaxWidth="2000"
                                 Header="坐标颜色"
-                                Description="消息里网格坐标（如 [b2]、[ka1, 高度 600 米]）的颜色（浮窗用）">
+                                Description="所有频道的原文和译文中，网格坐标（如 [f4]、[b2]）统一使用此色。">
                                 <labs:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xe8d3;" />
                                 </labs:SettingsCard.HeaderIcon>
@@ -274,7 +274,7 @@
                                         VerticalAlignment="Center"
                                         Click="Coord_Reset_Click"
                                         Content="恢复默认"
-                                        ToolTipService.ToolTip="恢复为 #FF00FF50" />
+                                        ToolTipService.ToolTip="恢复为 #FF969650" />
                                 </StackPanel>
                             </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="玩家性质与颜色"

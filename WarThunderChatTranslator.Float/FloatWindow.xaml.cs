@@ -121,8 +121,7 @@ namespace WarThunderChatTranslator.FloatWindow
             _enemyBrush = MakeBrush("#FFF25A54");
             _systemBrush = MakeBrush("#FFD4A017");
             _neutralBrush = MakeBrush("#FFC0C0C0");
-            // 游戏给坐标用的标签是 <color=#FF00FF50>（ARGB 绿色）
-            _coordBrush = MakeBrush("#FF00FF50");
+            _coordBrush = MakeBrush(PlayerStyle.CoordDefault);
 
             _displayTimer.Tick += DisplayTimer_Tick;
 

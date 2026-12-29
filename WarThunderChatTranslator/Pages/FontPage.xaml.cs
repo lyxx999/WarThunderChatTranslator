@@ -198,7 +198,7 @@ namespace WarThunderChatTranslator.Pages
             var hint = row.Style.Role switch
             {
                 PlayerRole.Self => (row.Style.Override == null ? "昵称跟随系统色" : "昵称使用指定色") +
-                    "。友军频道区分手打和无线电，所有人频道正文用中性色，小队频道统一用小队色",
+                    "。频道标识跟随昵称。友军正文区分手打和无线电，所有人正文用中性色，小队正文用小队色",
                 PlayerRole.Squadmate => "所有频道的标识、昵称和正文跟随「小队文本颜色」",
                 _ => "仅调整小队频道以外的频道标识和昵称"
             };
@@ -549,7 +549,7 @@ namespace WarThunderChatTranslator.Pages
             SetColor("NeutralFontColor", "#FFC0C0C0", NeutralColorPreview, b => NeutralPreviewBrush = b);
 
         private void Coord_Reset_Click(object sender, RoutedEventArgs e) =>
-            SetColor("CoordFontColor", "#FF00FF50", CoordColorPreview, b => CoordPreviewBrush = b);
+            SetColor("CoordFontColor", PlayerStyle.CoordDefault, CoordColorPreview, b => CoordPreviewBrush = b);
 
         private void OutlineColor_Reset_Click(object sender, RoutedEventArgs e) =>
             SetColor("FloatWindow_OutlineColor", "#FFFFFFFF", OutlineColorPreview, b => OutlinePreviewBrush = b);

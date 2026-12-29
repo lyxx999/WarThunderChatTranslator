@@ -769,7 +769,7 @@ namespace WarThunderChatTranslator.FloatWindow
                     EnemyBrush = ParseBrush(ApplicationConfig.GetSettings("EnemyFontColor"), "#FFF25A54"),
                     SystemBrush = ParseBrush(ApplicationConfig.GetSettings("SystemFontColor"), "#FFD4A017"),
                     NeutralBrush = ParseBrush(ApplicationConfig.GetSettings("NeutralFontColor"), "#FFC0C0C0"),
-                    CoordBrush = ParseBrush(ApplicationConfig.GetSettings("CoordFontColor"), "#FF00FF50"),
+                    CoordBrush = ParseBrush(ApplicationConfig.GetSettings("CoordFontColor"), PlayerStyle.CoordDefault),
                 },
                 _outlineEnabled,
                 _outlineColor,

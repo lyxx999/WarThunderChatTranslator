@@ -105,7 +105,7 @@ namespace WarThunderChatTranslator
                 { "EnemyFontColor", "#FFF25A54" },
                 { "SystemFontColor", "#FFD4A017" },
                 { "NeutralFontColor", "#FFC0C0C0" },
-                { "CoordFontColor", "#FF00FF50" },
+                { "CoordFontColor", Entities.PlayerStyle.CoordDefault },
                 { "Theme", "Default" },
                 { "CustomAI_BaseUrl", "" },
                 { "CustomAI_ApiKey", "" },
@@ -147,7 +147,12 @@ namespace WarThunderChatTranslator
             MigrateSettingIfUnchanged("AllyFontColor", "#FF5BC0DE", "#FF527AFF");
             MigrateSettingIfUnchanged("EnemyFontColor", "#FFD9534F", "#FFF25A54");
             MigrateSettingIfUnchanged("SystemFontColor", "#FF856404", "#FFD4A017");
-            MigrateSettingIfUnchanged("CoordFontColor", "#50FF00FF", "#FF00FF50");
+            if (ApplicationConfig.GetSettings("NativeCoordColorMigrated") != "true")
+            {
+                if (ApplicationConfig.GetSettings("CoordFontColor") is "#50FF00FF" or "#FF00FF50")
+                    ApplicationConfig.SaveSettings("CoordFontColor", Entities.PlayerStyle.CoordDefault);
+                ApplicationConfig.SaveSettings("NativeCoordColorMigrated", "true");
+            }
             // 仅在首次升级时迁移旧默认值，避免用户重新选用这些值后被覆盖。
             if (ApplicationConfig.GetSettings("GamePaletteMigrated") != "true")
             {

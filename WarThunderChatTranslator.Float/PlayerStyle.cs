@@ -9,6 +9,7 @@ public sealed record PlayerStyle(PlayerRole Role, string Override = null)
 {
     public const string SquadGreen = "#0FFF0E";
     public const string SelfTeamDefault = "#FF95B7FF";
+    public const string CoordDefault = "#FF969650";
     public const string CustomGold = "#DDA339";
 
     public T NameColor<T>(T system, T squad, Func<string, T> brush) where T : class =>
@@ -21,14 +22,19 @@ public sealed record PlayerStyle(PlayerRole Role, string Override = null)
     public static (T Channel, T Name, T Body) Resolve<T>(PlayerStyle style, string mode, bool radio,
         T system, T ally, T selfTeam, T neutral, T squad, Func<string, T> brush) where T : class
     {
+        if (style?.Role == PlayerRole.Self)
+        {
+            // 本人的频道标识和昵称始终用本人色，只有正文随频道变化。
+            var self = style.NameColor(system, squad, brush);
+            if (ChatMessage.IsSquadChannel(mode)) return (self, self, squad);
+            if (ChatMessage.IsAllChannel(mode)) return (self, self, neutral);
+            return (self, self, !radio && ChatMessage.IsTeamChannel(mode) ? selfTeam : ally);
+        }
+
         if (style?.Role == PlayerRole.Squadmate || ChatMessage.IsSquadChannel(mode))
             return (squad, squad, squad);
 
         var name = style?.NameColor(system, squad, brush);
-        if (style?.Role != PlayerRole.Self) return (name, name, null);
-        if (ChatMessage.IsAllChannel(mode)) return (name, name, neutral);
-
-        // 自己在友军频道输入的文字比无线电指令浅。未知频道沿用原配色。
-        return (name, name, !radio && ChatMessage.IsTeamChannel(mode) ? selfTeam : ally);
+        return (name, name, null);
     }
 }

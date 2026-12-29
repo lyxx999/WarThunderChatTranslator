@@ -76,7 +76,7 @@ class LiveChatTests
               item.Segments.Single(s => s.Text.Contains("[Team]")).Brush == item.PlayerBrush &&
               item.Segments.Single(s => s.Text.Contains("cover me")).Brush != item.PlayerBrush &&
               item.PlayerBrush.ToString() == "#FFFFA120" &&
-              item.Segments.Single(s => s.Text == "[B2]").Brush.ToString() == "#FF00FF50" &&
+              item.Segments.Single(s => s.Text == "[B2]").Brush.ToString() == "#FF969650" &&
               ((FloatMessageItem)list.Items[1]).PlayerBrush == null, "player channel and name only");
         Check(((Border)win.FindName("RootBorder")).Background.ToString() == "#66000000" &&
               item.Segments[0].Brush.ToString() == "#FFC0C0C0" &&
@@ -94,7 +94,7 @@ class LiveChatTests
               item.OriginalLine == raw.Msg &&
               item.Segments.Single(s => s.Text.Contains("掩护我")).Brush != item.PlayerBrush, "row updated after fade, original retained");
         Check(item.OriginalSegments.First().Brush.ToString() == "#FF527AFF" &&
-              item.OriginalSegments.Last().Text == "[B2]" && item.OriginalSegments.Last().Brush.ToString() == "#FF00FF50",
+              item.OriginalSegments.Last().Text == "[B2]" && item.OriginalSegments.Last().Brush.ToString() == "#FF969650",
               "radio original uses team color but keeps its coordinate color after fade");
         Check(ReferenceEquals(second, list.Items[1]), "other row unchanged");
         win.UpdateMessages(new[] {
@@ -208,8 +208,19 @@ class LiveChatTests
         Check(Row(1).PlayerBrush.ToString()=="#FF0FFF0E" && Row(1).Segments.All(x=>x.Brush==Row(1).PlayerBrush),
             "squad radio uses nickname green");
         Check(Row(2).Segments.Take(3).All(s => s.Brush.ToString() == "#FF0FFF0E") &&
-              Row(2).Segments.Last().Brush.ToString() == "#FF00FF50",
+              Row(2).Segments.Last().Brush.ToString() == "#FF969650",
               "legacy squad override follows unified squad color on all-chat, except coordinates");
+        win.UpdateMessages(new[] {
+            new ChatMessage { Sender="Pilot", Mode="小队", Msg="111" },
+            new ChatMessage { Sender="Ally", Mode="友军", Msg="注意该坐标位置！ [f4]", Radio=true },
+            new ChatMessage { Sender="Wing", Mode="友军", Msg="注意战术地图！ [b2]", Radio=true }
+        });
+        Check(Row(0).Line == "[小队] Pilot: 111" &&
+              Row(0).Segments.Select(s => s.Brush.ToString()).SequenceEqual(new[] { "#FFD4A017", "#FFD4A017", "#FF0FFF0E" }),
+              "self squad typing keeps the gold tag and nickname with a green body");
+        Check(Row(1).Segments[^2].Brush.ToString() == "#FF527AFF" && Row(2).Segments[^2].Brush.ToString() == "#FF0FFF0E" &&
+              Row(1).Segments.Last().Brush.ToString() == "#FF969650" && Row(2).Segments.Last().Brush.ToString() == "#FF969650",
+              "ordinary ally and squadmate coordinates use the same olive color regardless of body color");
         palette.SystemBrush=System.Windows.Media.Brushes.Orange;
         palette.AllyBrush=System.Windows.Media.Brushes.Aqua;
         self.Radio=true;
@@ -225,9 +236,9 @@ class LiveChatTests
         squad.Mode = "Squad";
         Render();
         Check(Row(0).Segments[0].Brush.ToString() == "#FFC0C0C0" &&
-              Row(0).Segments[1].Text == "[小队] " && Row(0).Segments[1].Brush == palette.SquadBrush &&
-              Row(0).Segments[2].Brush == palette.SquadBrush && Row(0).Segments[3].Brush == palette.SquadBrush &&
-              Row(0).Segments.Last().Brush == palette.CoordBrush, "self ID follows squad color in squad radio");
+              Row(0).Segments[1].Text == "[小队] " && Row(0).Segments[1].Brush == palette.SystemBrush &&
+              Row(0).Segments[2].Brush == palette.SystemBrush && Row(0).Segments[3].Brush == palette.SquadBrush &&
+              Row(0).Segments.Last().Brush == palette.CoordBrush, "self squad radio keeps own tag and ID, independent coordinates");
         Check(Row(1).Segments.All(s => s.Brush == palette.SquadBrush) &&
               Row(2).Segments.Take(3).All(s => s.Brush == palette.SquadBrush),
               "squad palette updates registered players across channels");
@@ -237,7 +248,7 @@ class LiveChatTests
         win.UpdateTranslation(squad);
         win.UpdateTranslation(self);
         Check(Row(1).Segments.Last().Brush == palette.SquadBrush && Row(1).OriginalBrush == palette.SquadBrush &&
-              Row(0).Segments[1].Brush == palette.SquadBrush && Row(0).Segments[2].Brush == palette.SquadBrush &&
+              Row(0).Segments[1].Brush == palette.SystemBrush && Row(0).Segments[2].Brush == palette.SystemBrush &&
               Row(0).OriginalBrush == palette.SquadBrush, "role colors preserved on translation and original");
         var expected = new[] { palette.SquadBrush, palette.CoordBrush, palette.SquadBrush, palette.CoordBrush };
         Check(Row(0).Segments.Skip(3).Select(s => s.Brush).SequenceEqual(expected) &&
@@ -270,13 +281,15 @@ class LiveChatTests
               row(3).Segments.Take(2).All(s => s.Brush.ToString() == "#FF123456") &&
               row(3).Segments.Last().Brush.ToString() == "#FFC0C0C0",
               "squad channel overrides custom nickname color only for that message");
-        Check(row(4).Segments.All(s => s.Brush == palette.SquadBrush) &&
+        Check(row(4).Segments.Take(2).All(s => s.Brush.ToString() == "#FF90ABCD") &&
+              row(4).Segments.Last().Brush == palette.SquadBrush &&
               row(5).Segments.Take(2).All(s => s.Brush.ToString() == "#FF90ABCD") &&
-              row(5).Segments.Last().Brush.ToString() == "#FFC0C0C0", "custom self ID returns on all-chat with neutral body");
+              row(5).Segments.Last().Brush.ToString() == "#FFC0C0C0", "custom self color applies to both squad and all-chat prefixes");
         win.ApplySettings(4, .3, .4, true, false, true, 16, "Segoe UI", "normal",
             4, palette, true, "#44000000", 1);
         win.UpdateMessages(cases);
-        Check(row(4).Line == "Pilot: left flank" && row(4).Segments.All(s => s.Brush == palette.SquadBrush) &&
+        Check(row(4).Line == "Pilot: left flank" && row(4).Segments.First().Brush.ToString() == "#FF90ABCD" &&
+              row(4).Segments.Last().Brush == palette.SquadBrush &&
               row(0).Segments.All(s => s.Brush == palette.SquadBrush),
               "hiding the channel tag does not disable squad colors");
         palette.SquadBrush = new SolidColorBrush(Color.FromArgb(88, 20, 100, 7));
@@ -306,7 +319,7 @@ class LiveChatTests
             ("友\t军", "#FFAABBCC", palette.SelfTeamBrush, palette.AllyBrush),
             ("Team", "#FFAABBCC", palette.SelfTeamBrush, palette.AllyBrush),
             ("所\t有\t人", "#FFAABBCC", palette.NeutralBrush, palette.NeutralBrush),
-            ("小队", palette.SquadBrush.ToString(), palette.SquadBrush, palette.SquadBrush),
+            ("小队", "#FFAABBCC", palette.SquadBrush, palette.SquadBrush),
             ("All", "#FFAABBCC", palette.NeutralBrush, palette.NeutralBrush),
             ("Unknown", "#FFAABBCC", palette.AllyBrush, palette.AllyBrush)
         };

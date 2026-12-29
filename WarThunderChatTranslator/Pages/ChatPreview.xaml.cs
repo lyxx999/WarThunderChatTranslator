@@ -50,7 +50,7 @@ public sealed partial class ChatPreview : UserControl
         var selfTeam = ColorOf(GetSettings("SelfTeamFontColor") ?? PlayerStyle.SelfTeamDefault);
         var enemy = ColorOf(GetSettings("EnemyFontColor"));
         var system = ColorOf(GetSettings("SystemFontColor"));
-        var coord = ColorOf(GetSettings("CoordFontColor"));
+        var coord = ColorOf(GetSettings("CoordFontColor") ?? PlayerStyle.CoordDefault);
         var size = Math.Clamp(Number("FontSize", 16), 1, 150);
         var spacing = Number("FloatWindow_LineSpacing", 4);
         var opacity = Math.Clamp(Number("FloatWindow_Opacity", 40), 0, 100);
@@ -150,7 +150,7 @@ public sealed partial class ChatPreview : UserControl
         // 用同一昵称对照三个频道，显示实际生效的配色。
         Player("2:13", "友军", firstName, first, ally, "掩护我，敌人在 [B2]", "Cover me, enemy at [B2]");
         Player("2:14", "所有人", firstName, first, ally, "好险，差点被击中了！", "That was close!");
-        Player("2:15", "小队", firstName, first, ally, "我去占领 A 点。", "I'll take A.");
+        Player("2:15", "小队", firstName, first, ally, "我去 [f4] 掩护。", "I'll cover [f4].");
         if (first?.Role != PlayerRole.Squadmate)
             Player("2:16", "小队", Alias("Fox_21"), squad, ally, "收到，我来掩护！", "Got it, covering you!");
         if (custom != null && first?.Role != PlayerRole.Custom)
