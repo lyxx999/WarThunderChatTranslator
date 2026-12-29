@@ -20,7 +20,13 @@ namespace WarThunderChatTranslator.Entities
             "편대", "Звяз", "Detașament", "Biên đội"
         };
 
-        // 与 lang/menu_chat.csv 中的 chat/all 对齐。
+        // 与 lang/menu_chat.csv 中的 chat/team 和 chat/all 对齐。
+        private static readonly HashSet<string> TeamChannels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "友军", "隊伍", "Team", "Équipe", "Squadra", "Equipo", "Команда", "Drużyna",
+            "Spojencům", "Takım", "チーム", "Equipe", "Tim", "csapat", "아군", "Каманда", "Echipă", "Đội"
+        };
+
         private static readonly HashSet<string> AllChannels = new(StringComparer.OrdinalIgnoreCase)
         {
             "所有人", "全部", "All", "Tous", "Tutto", "Alle", "Todos", "Все", "Wszyscy",
@@ -30,6 +36,8 @@ namespace WarThunderChatTranslator.Entities
         private static string ChannelName(string mode) => (mode ?? "").Replace("\t", "").Trim();
 
         public static bool IsSquadChannel(string mode) => SquadChannels.Contains(ChannelName(mode));
+
+        public static bool IsTeamChannel(string mode) => TeamChannels.Contains(ChannelName(mode));
 
         public static bool IsAllChannel(string mode) => AllChannels.Contains(ChannelName(mode));
 

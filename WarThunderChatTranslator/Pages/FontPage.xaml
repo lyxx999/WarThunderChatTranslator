@@ -149,6 +149,27 @@
                                         ToolTipService.ToolTip="恢复为 #FF527AFF" />
                                 </StackPanel>
                             </labs:SettingsCard>
+                            <labs:SettingsCard MaxWidth="2000" Header="本人手打消息颜色"
+                                Description="仅用于本人在友军频道输入的消息。无线电指令仍用友军文本颜色。">
+                                <labs:SettingsCard.HeaderIcon>
+                                    <FontIcon Glyph="&#xe8d3;" />
+                                </labs:SettingsCard.HeaderIcon>
+                                <StackPanel Orientation="Horizontal">
+                                    <Rectangle
+                                        x:Name="SelfTeamColorPreview"
+                                        Width="30"
+                                        Height="30"
+                                        Margin="0,0,10,0"
+                                        Fill="{x:Bind SelfTeamPreviewBrush, Mode=TwoWay}" />
+                                    <Button Click="SelfTeam_Button_Click" Content="选择颜色" />
+                                    <Button
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Click="SelfTeam_Reset_Click"
+                                        Content="恢复默认"
+                                        ToolTipService.ToolTip="恢复为 #FF95B7FF" />
+                                </StackPanel>
+                            </labs:SettingsCard>
                             <labs:SettingsCard MaxWidth="2000" Header="小队文本颜色"
                                 Description="小队频道内的标识、昵称和正文都用此色，包括本人。已登记的队友在所有频道使用此色。坐标单独着色。">
                                 <labs:SettingsCard.HeaderIcon>

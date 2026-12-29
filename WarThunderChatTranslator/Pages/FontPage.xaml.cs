@@ -19,6 +19,7 @@ namespace WarThunderChatTranslator.Pages
     public sealed partial class FontPage : Page
     {
         public Brush AllyPreviewBrush { get; set; }
+        public Brush SelfTeamPreviewBrush { get; set; }
         public Brush SquadPreviewBrush { get; set; }
         public Brush EnemyPreviewBrush { get; set; }
         public Brush SystemPreviewBrush { get; set; }
@@ -197,7 +198,7 @@ namespace WarThunderChatTranslator.Pages
             var hint = row.Style.Role switch
             {
                 PlayerRole.Self => (row.Style.Override == null ? "昵称跟随系统色" : "昵称使用指定色") +
-                    "，友军频道正文用友军色，所有人频道正文用中性色，小队频道统一用小队色",
+                    "。友军频道区分手打和无线电，所有人频道正文用中性色，小队频道统一用小队色",
                 PlayerRole.Squadmate => "所有频道的标识、昵称和正文跟随「小队文本颜色」",
                 _ => "仅调整小队频道以外的频道标识和昵称"
             };
@@ -277,6 +278,7 @@ namespace WarThunderChatTranslator.Pages
         private void InitializeFontColors()
         {
             AllyPreviewBrush = new SolidColorBrush(GetFontColor("AllyFontColor"));
+            SelfTeamPreviewBrush = new SolidColorBrush(GetFontColor("SelfTeamFontColor"));
             SquadPreviewBrush = new SolidColorBrush(GetFontColor("SquadFontColor"));
             EnemyPreviewBrush = new SolidColorBrush(GetFontColor("EnemyFontColor"));
             SystemPreviewBrush = new SolidColorBrush(GetFontColor("SystemFontColor"));
@@ -505,6 +507,9 @@ namespace WarThunderChatTranslator.Pages
         private void Ally_Button_Click(object sender, RoutedEventArgs e) =>
             OnColorButtonClick("AllyFontColor", AllyColorPreview, b => AllyPreviewBrush = b);
 
+        private void SelfTeam_Button_Click(object sender, RoutedEventArgs e) =>
+            OnColorButtonClick("SelfTeamFontColor", SelfTeamColorPreview, b => SelfTeamPreviewBrush = b);
+
         private void Squad_Button_Click(object sender, RoutedEventArgs e) =>
             OnColorButtonClick("SquadFontColor", SquadColorPreview, b => SquadPreviewBrush = b);
 
@@ -527,6 +532,9 @@ namespace WarThunderChatTranslator.Pages
 
         private void Ally_Reset_Click(object sender, RoutedEventArgs e) =>
             SetColor("AllyFontColor", "#FF527AFF", AllyColorPreview, b => AllyPreviewBrush = b);
+
+        private void SelfTeam_Reset_Click(object sender, RoutedEventArgs e) =>
+            SetColor("SelfTeamFontColor", PlayerStyle.SelfTeamDefault, SelfTeamColorPreview, b => SelfTeamPreviewBrush = b);
 
         private void Squad_Reset_Click(object sender, RoutedEventArgs e) =>
             SetColor("SquadFontColor", "#FF0FFF0E", SquadColorPreview, b => SquadPreviewBrush = b);

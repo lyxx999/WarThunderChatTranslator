@@ -47,6 +47,7 @@ public sealed partial class ChatPreview : UserControl
         }
         var normal = ColorOf(GetSettings("NeutralFontColor"));
         var ally = ColorOf(GetSettings("AllyFontColor"));
+        var selfTeam = ColorOf(GetSettings("SelfTeamFontColor") ?? PlayerStyle.SelfTeamDefault);
         var enemy = ColorOf(GetSettings("EnemyFontColor"));
         var system = ColorOf(GetSettings("SystemFontColor"));
         var coord = ColorOf(GetSettings("CoordFontColor"));
@@ -127,8 +128,9 @@ public sealed partial class ChatPreview : UserControl
         void Player(string time, string mode, string nick, PlayerStyle style, Brush team,
             string body, string source)
         {
-            var colors = PlayerStyle.Resolve(style, mode, system, ally, normal, squadColor, value => ColorOf(value));
-            var textColor = colors.Body ?? (FloatWindow.RadioMessages.IsRadio(source) ? team : normal);
+            var radio = FloatWindow.RadioMessages.IsRadio(source);
+            var colors = PlayerStyle.Resolve(style, mode, radio, system, ally, selfTeam, normal, squadColor, value => ColorOf(value));
+            var textColor = colors.Body ?? (radio ? team : normal);
             var prefix = new (string Text, Brush Color)[]
             {
                 (time + " ", normal),

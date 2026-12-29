@@ -17,6 +17,7 @@ namespace WarThunderChatTranslator.FloatWindow
     public class FloatPalette
     {
         public Brush AllyBrush { get; set; }
+        public Brush SelfTeamBrush { get; set; }
         public Brush SquadBrush { get; set; }
         public Brush EnemyBrush { get; set; }
         public Brush SystemBrush { get; set; }

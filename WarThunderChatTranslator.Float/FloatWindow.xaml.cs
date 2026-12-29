@@ -79,6 +79,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
         // 文字配色（来自「字体和样式」页；默认值取色自游戏内聊天）
         private Brush _allyBrush;
+        private Brush _selfTeamBrush;
         private Brush _squadBrush;
         private Brush _enemyBrush;
         private Brush _systemBrush;
@@ -115,6 +116,7 @@ namespace WarThunderChatTranslator.FloatWindow
 
             // 游戏内实测取色：阵营色 友军 #527AFF / 敌军 #F25A54，手打正文与时间戳 #C0C0C0
             _allyBrush = MakeBrush("#FF527AFF");
+            _selfTeamBrush = MakeBrush(PlayerStyle.SelfTeamDefault);
             _squadBrush = MakeBrush(PlayerStyle.SquadGreen);
             _enemyBrush = MakeBrush("#FFF25A54");
             _systemBrush = MakeBrush("#FFD4A017");
@@ -213,6 +215,7 @@ namespace WarThunderChatTranslator.FloatWindow
             if (palette != null)
             {
                 if (palette.AllyBrush != null) _allyBrush = TextBrush(palette.AllyBrush);
+                if (palette.SelfTeamBrush != null) _selfTeamBrush = TextBrush(palette.SelfTeamBrush);
                 if (palette.SquadBrush != null) _squadBrush = TextBrush(palette.SquadBrush);
                 if (palette.EnemyBrush != null) _enemyBrush = TextBrush(palette.EnemyBrush);
                 if (palette.SystemBrush != null) _systemBrush = TextBrush(palette.SystemBrush);
@@ -318,12 +321,13 @@ namespace WarThunderChatTranslator.FloatWindow
             foreach (var m in pool) // 时间序、最新在最后
             {
                 var style = PlayerStyleFor?.Invoke(m.Sender);
-                var (channel, player, body) = PlayerStyle.Resolve(style, m.Mode,
-                    _systemBrush, _allyBrush, _neutralBrush, _squadBrush, MakeBrush);
+                var radio = m.Radio || RadioMessages.IsRadio(m.Msg);
+                var (channel, player, body) = PlayerStyle.Resolve(style, m.Mode, radio,
+                    _systemBrush, _allyBrush, _selfTeamBrush, _neutralBrush, _squadBrush, MakeBrush);
                 bool system = string.IsNullOrEmpty(m.Sender) && m.Enemy;
                 var sender = system ? _systemBrush : m.Enemy ? _enemyBrush : _allyBrush;
                 channel ??= sender;
-                body ??= system || m.Radio || RadioMessages.IsRadio(m.Msg) ? sender : _neutralBrush;
+                body ??= system || radio ? sender : _neutralBrush;
                 var segments = BuildSegments(m, channel, player, body);
                 items.Add(new FloatMessageItem
                 {

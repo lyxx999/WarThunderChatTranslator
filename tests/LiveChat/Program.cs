@@ -54,6 +54,9 @@ class LiveChatTests
         Check(new[] { "所\t有\t人", "所有人", "全部", " aLl ", "全員", "Все" }.All(ChatMessage.IsAllChannel) &&
               !new[] { null, "", "友军", "小队", "Allies", "所有人聊天" }.Any(ChatMessage.IsAllChannel),
               "all-chat recognizes localized names without mistaking allies for all");
+        Check(new[] { " 友\t军 ", "隊伍", "tEaM", "Команда", "チーム" }.All(ChatMessage.IsTeamChannel) &&
+              !new[] { null, "", "所有人", "小队", "Team chat", "友军聊天" }.Any(ChatMessage.IsTeamChannel),
+              "team chat recognizes exact localized channel names");
         var samples = PlayerColors.Parse("self ^Pilot$\nsquad:#334455 ^Wing$\nsquad ^Mate$");
         Check(samples.FirstFor(PlayerRole.Self) == new PlayerStyle(PlayerRole.Self) &&
               samples.FirstFor(PlayerRole.Squadmate) == new PlayerStyle(PlayerRole.Squadmate) &&
@@ -201,7 +204,7 @@ class LiveChatTests
         }
         Render();
         Check(Row(0).PlayerBrush.ToString()=="#FFD4A017" && Row(0).Segments[0].Brush==Row(0).PlayerBrush &&
-              Row(0).Segments.Last().Brush.ToString()=="#FF527AFF", "self follows system and ally");
+              Row(0).Segments.Last().Brush.ToString()=="#FF95B7FF", "self team text uses light blue with gold ID");
         Check(Row(1).PlayerBrush.ToString()=="#FF0FFF0E" && Row(1).Segments.All(x=>x.Brush==Row(1).PlayerBrush),
             "squad radio uses nickname green");
         Check(Row(2).Segments.Take(3).All(s => s.Brush.ToString() == "#FF0FFF0E") &&
@@ -213,7 +216,7 @@ class LiveChatTests
         squad.Radio=false;
         Render();
         Check(Row(0).PlayerBrush==palette.SystemBrush && Row(0).Segments.Last().Brush==palette.AllyBrush,
-            "self follows new palette without re-saving");
+            "self team radio follows ally palette without re-saving");
         palette.SquadBrush = Brushes.Orchid;
         palette.CoordBrush = Brushes.Yellow;
         self.Mode = " 小\t队 ";
@@ -296,13 +299,16 @@ class LiveChatTests
         win.PlayerStyleFor = PlayerColors.Parse("self:#AABBCC ^Pilot$").Match;
         var palette = new FloatPalette {
             AllyBrush = Brushes.Aqua, NeutralBrush = Brushes.Coral, SquadBrush = Brushes.Orchid,
-            SystemBrush = Brushes.Orange, CoordBrush = Brushes.Yellow
+            SystemBrush = Brushes.Orange, CoordBrush = Brushes.Yellow, SelfTeamBrush = Brushes.SkyBlue
         };
+        // Explicit radio flag and ordinary typing must use different body colors on the same channel.
         var channels = new[] {
-            ("友军", "#FFAABBCC", palette.AllyBrush),
-            ("所\t有\t人", "#FFAABBCC", palette.NeutralBrush),
-            ("小队", palette.SquadBrush.ToString(), palette.SquadBrush),
-            ("All", "#FFAABBCC", palette.NeutralBrush)
+            ("友\t军", "#FFAABBCC", palette.SelfTeamBrush, palette.AllyBrush),
+            ("Team", "#FFAABBCC", palette.SelfTeamBrush, palette.AllyBrush),
+            ("所\t有\t人", "#FFAABBCC", palette.NeutralBrush, palette.NeutralBrush),
+            ("小队", palette.SquadBrush.ToString(), palette.SquadBrush, palette.SquadBrush),
+            ("All", "#FFAABBCC", palette.NeutralBrush, palette.NeutralBrush),
+            ("Unknown", "#FFAABBCC", palette.AllyBrush, palette.AllyBrush)
         };
         foreach (bool showTag in new[] { true, false })
         foreach (bool radio in new[] { true, false })
@@ -316,7 +322,8 @@ class LiveChatTests
             win.HideNow();
             for (int i = 0; i < messages.Length; i++)
             {
-                var (mode, name, body) = channels[i];
+                var (mode, name, typedBody, radioBody) = channels[i];
+                var body = radio ? radioBody : typedBody;
                 var item = row(i);
                 bool Fits() => item.Segments.Count == (showTag ? 4 : 3) &&
                     item.Segments.Take(showTag ? 2 : 1).All(s => s.Brush.ToString() == name) &&
@@ -329,6 +336,30 @@ class LiveChatTests
                       item.OriginalSegments[1].Brush == palette.CoordBrush,
                       $"self {mode.Trim()} source and translation, radio={radio}, tag={showTag}");
             }
+        }
+
+        var examples = new[] {
+            new ChatMessage { Sender="Pilot", Mode="Team", Msg="Cover me! [C3]", TranslatedMessage="请保护我 [C3]" },
+            new ChatMessage { Sender="Pilot", Mode="友军", Msg="空袭警报！" },
+            new ChatMessage { Sender="Pilot", Mode="友军", Msg="guard my six [C3]", TranslatedMessage="掩护我！ [C3]" },
+            new ChatMessage { Sender="Other", Mode="友军", Msg="guard my six [C3]" }
+        };
+        win.UpdateMessages(examples);
+        Check(row(0).Segments[^2].Brush == palette.AllyBrush && row(0).OriginalSegments[0].Brush == palette.AllyBrush &&
+              row(1).Segments.Last().Brush == palette.AllyBrush && row(2).Segments[^2].Brush == palette.SelfTeamBrush &&
+              row(2).OriginalSegments[0].Brush == palette.SelfTeamBrush && row(3).Segments[^2].Brush == palette.NeutralBrush,
+              "unflagged radio uses original wording only, self team color never leaks to other players");
+
+        palette.SelfTeamBrush = new SolidColorBrush(Color.FromArgb(71, 90, 140, 171));
+        foreach (double? opacity in new double?[] { .4, null })
+        {
+            win.ApplySettings(4, .3, .4, true, true, true, 16, "Segoe UI", "normal",
+                4, palette, false, "#44000000", 1, opacity);
+            win.UpdateMessages(examples);
+            Check(((SolidColorBrush)row(2).Segments[^2].Brush).Color.A == (opacity.HasValue ? 255 : 71) &&
+                  row(2).OriginalSegments[0].Brush == row(2).Segments[^2].Brush &&
+                  row(2).OriginalSegments[1].Brush == palette.CoordBrush && row(0).Segments[^2].Brush == palette.AllyBrush,
+                  "self team text alpha and coordinate palette " + (opacity?.ToString() ?? "restore"));
         }
     }
 
